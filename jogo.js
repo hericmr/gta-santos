@@ -231,6 +231,7 @@ function painel(dados){
  const [info,bairro,rua,msg,...outros]=dados.split('\n')
  const v=info.split(' ')
  const [x,y,a,speed,car,hp,score,goal,time,dist,map,pause,hide,gun,mun,mute,shot,hit,reload,bx,by]=v.map(Number)
+ posicaoJogador={x,y}
  const [bike,servico,fone,topo,ativo,retirado,total,tx,ty,fala,offset,balcao]=v.slice(23,35).map(Number)
  const bus=v[35],porta=+v[36],linha=v[37],pertoBike=+v[38],ocupado=+v[39],online=+v[42]
  emMapa=!!map;telefone=!!fone;cena=fala>=0;pausado=!!pause;arma=!!gun
@@ -294,6 +295,7 @@ function painel(dados){
  if(pause||!hp){caixa(386,301,508,110);rotulo(!hp?'Voltando à orla…':'Pausa · Esc para continuar',640,366,26,verde,'center')}
 }
 let jogo,pacote,animacao,anterior=0,rodando=false
+let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
  const m=await Santos3D({canvas})
@@ -406,6 +408,7 @@ function tecla(k,on){
 }
 function teclado(e){
  if(!rodando||e.metaKey||e.altKey)return
+ if(e.type==='keydown'&&e.code==='KeyT'&&!e.repeat&&!el('voz').hidden){e.preventDefault();el('voz').click();return}
  if(['Minus','Equal','NumpadAdd','NumpadSubtract'].includes(e.code)&&!e.ctrlKey){
   if(e.type==='keydown'){
    sens=Math.max(5,Math.min(150,sens+(['Minus','NumpadSubtract'].includes(e.code)?-5:5)))

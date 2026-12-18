@@ -1,5 +1,6 @@
 // Transporte da sala. A instância sem tela executa o mesmo servidor C++ do Linux.
 const codigoValido=/^[A-Za-z0-9]{8}-[0-9a-f]{10}$/
+const ALCANCE_VOZ=10
 let rede=null
 async function abrirP2P(criar,codigo){
  if(!isSecureContext||!window.RTCPeerConnection)throw Error('Para jogar online, use HTTPS ou localhost com WebRTC.')
@@ -40,13 +41,18 @@ async function abrirP2P(criar,codigo){
   const fonte=audio.createMediaStreamSource(midia),gain=audio.createGain(),nivel=audio.createAnalyser()
   nivel.fftSize=1024
   fonte.connect(nivel).connect(gain).connect(audio.destination)
-  gain.gain.value=Number(id!==eu&&ouvindo)
+  gain.gain.value=Number(id!==eu&&ouvindo&&dentroDoAlcance(id))
   audios.set(id,{elemento,fonte,gain,nivel,amostra:new Float32Array(1024),ate:0})
+ }
+ function dentroDoAlcance(id){
+  const p=jogadores.get(id)?.pos
+  return !!p&&Math.hypot(posicaoJogador.x-p.x,posicaoJogador.y-p.y)<=ALCANCE_VOZ
  }
  function mostrar(){
   const nomes=[]
   for(const [id,j] of jogadores){
    const a=audios.get(id)
+   if(a&&id!==eu)a.gain.gain.value=Number(ouvindo&&dentroDoAlcance(id))
    if(j.mic&&a){
     a.nivel.getFloatTimeDomainData(a.amostra)
     let soma=0
@@ -65,7 +71,7 @@ async function abrirP2P(criar,codigo){
    sala.addStream(stream,{target:id}).catch(()=>{if(!fechada)aviso('Não foi possível compartilhar a voz com um participante.')})
  }
  function publicar(){
-  const lista=Array.from(jogadores,([id,j])=>[id,j.nome,j.mic])
+  const lista=Array.from(jogadores,([id,j])=>[id,j.nome,j.mic,j.pos||null])
   for(const id of jogadores.keys())if(id!==eu)mandar(id,{lista})
   mostrar()
  }
@@ -78,7 +84,7 @@ async function abrirP2P(criar,codigo){
    if(stream)sala.removeStream(stream)
   }
   if(criar){jogadores.get(eu).mic=!!midia;publicar()}
-  else if(host)mandar(host,{mic:!!midia})
+  else if(host)mandar(host,{mic:!!midia,pos:posicaoJogador})
  }
  function aceitar(id,nome){
   if(jogadores.has(id)||typeof nome!=='string'||!/^[A-Za-z0-9_-]{1,14}$/.test(nome))return
@@ -119,7 +125,7 @@ async function abrirP2P(criar,codigo){
   if(rodando)mostrar()
  }
  rede={codigo,fechar,microfone,ouvir(){
-  for(const [id,a] of audios)if(id!==eu)a.gain.gain.value=Number(ouvindo)
+  for(const [id,a] of audios)if(id!==eu)a.gain.gain.value=Number(ouvindo&&dentroDoAlcance(id))
  },enviar(dados){
   if(criar)comando(0,dados)
   else mandar(host,dados)
@@ -131,7 +137,11 @@ async function abrirP2P(criar,codigo){
    if(!j)return aceitar(id,msg.nome)
    if(typeof msg==='string'){
     if(msg.length>8192||!comando(j.vaga,msg))retirar(id)
-   }else if(typeof msg.mic==='boolean'){j.mic=msg.mic;publicar()}
+   }else{
+    if(typeof msg.mic==='boolean')j.mic=msg.mic
+    if(msg.pos&&Number.isFinite(msg.pos.x)&&Number.isFinite(msg.pos.y))j.pos=msg.pos
+    publicar()
+   }
   }else if(id===host){
    if(typeof msg==='string')return aplicar(msg)
    if(msg.erro)return finalizar('Sala cheia ou apelido em uso.')
@@ -140,9 +150,9 @@ async function abrirP2P(criar,codigo){
    jogadores.clear()
    for(const item of msg.lista){
     if(!Array.isArray(item))continue
-    const [uid,nome,mic]=item
+    const [uid,nome,mic,pos]=item
     if(typeof uid!=='string'||typeof nome!=='string')continue
-    jogadores.set(uid,{nome,mic})
+    jogadores.set(uid,{nome,mic,pos})
     if(pendentes.has(uid))monitorar(uid,pendentes.get(uid))
     if(!antes.delete(uid))transmitir(uid)
    }
@@ -170,6 +180,9 @@ async function abrirP2P(criar,codigo){
  el('pin').value=codigo
  el('convite').textContent='Copiar convite · '+codigo
  if(criar)aceitar(eu,apelido)
- timer=setInterval(ciclo,50)
+ timer=setInterval(()=>{
+  ciclo()
+  if(!fechada&&!criar&&host)mandar(host,{pos:posicaoJogador})
+ },50)
  sala.ready.catch(()=>{if(!fechada)finalizar('Falha ao iniciar o WebRTC.')})
 }
