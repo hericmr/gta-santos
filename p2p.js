@@ -11,7 +11,7 @@ async function abrirP2P(criar,codigo){
   codigo=eu.slice(0,8)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('')
   servidor=await Santos3D({canvas})
   servidor._abrirSala()
-  adicionar=servidor.cwrap('adicionar','number',['string'])
+  adicionar=servidor.cwrap('adicionar','number',['string','number'])
   comando=servidor.cwrap('comando','number',['number','string'])
  }
  const sala=joinRoom({appId:'santos3d-web-v1',identity:identidade,password:codigo,
@@ -71,7 +71,7 @@ async function abrirP2P(criar,codigo){
    sala.addStream(stream,{target:id}).catch(()=>{if(!fechada)aviso('Não foi possível compartilhar a voz com um participante.')})
  }
  function publicar(){
-  const lista=Array.from(jogadores,([id,j])=>[id,j.nome,j.mic,j.pos||null])
+  const lista=Array.from(jogadores,([id,j])=>[id,j.nome,j.mic,j.pos||null,j.appearance||0])
   for(const id of jogadores.keys())if(id!==eu)mandar(id,{lista})
   mostrar()
  }
@@ -86,11 +86,11 @@ async function abrirP2P(criar,codigo){
   if(criar){jogadores.get(eu).mic=!!midia;publicar()}
   else if(host)mandar(host,{mic:!!midia,pos:posicaoJogador})
  }
- function aceitar(id,nome){
+ function aceitar(id,nome,appearance=0){
   if(jogadores.has(id)||typeof nome!=='string'||!/^[A-Za-z0-9_-]{1,14}$/.test(nome))return
-  const vaga=adicionar(nome)
+  const vaga=adicionar(nome,Number.isInteger(appearance)&&appearance>=0&&appearance<8?appearance:0)
   if(vaga<0)return mandar(id,{erro:true})
-  jogadores.set(id,{nome,vaga,mic:false})
+  jogadores.set(id,{nome,vaga,mic:false,appearance})
   publicar();transmitir(id)
  }
  function retirar(id){
@@ -134,7 +134,7 @@ async function abrirP2P(criar,codigo){
   if(fechada||!msg)return
   if(criar){
    const j=jogadores.get(id)
-   if(!j)return aceitar(id,msg.nome)
+   if(!j)return aceitar(id,msg.nome,msg.appearance)
    if(typeof msg==='string'){
     if(msg.length>8192||!comando(j.vaga,msg))retirar(id)
    }else{
@@ -150,9 +150,9 @@ async function abrirP2P(criar,codigo){
    jogadores.clear()
    for(const item of msg.lista){
     if(!Array.isArray(item))continue
-    const [uid,nome,mic,pos]=item
+    const [uid,nome,mic,pos,appearance]=item
     if(typeof uid!=='string'||typeof nome!=='string')continue
-    jogadores.set(uid,{nome,mic,pos})
+    jogadores.set(uid,{nome,mic,pos,appearance})
     if(pendentes.has(uid))monitorar(uid,pendentes.get(uid))
     if(!antes.delete(uid))transmitir(uid)
    }
@@ -166,7 +166,7 @@ async function abrirP2P(criar,codigo){
  sala.onUserJoin(({userId:id})=>{
   if(fechada)return
   if(!host&&id.startsWith(codigo.slice(0,8))){
-   host=id;mandar(id,{nome:apelido})
+   host=id;mandar(id,{nome:apelido,appearance:aparencia})
   }
   transmitir(id)
  })

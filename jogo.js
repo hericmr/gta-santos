@@ -294,7 +294,7 @@ function painel(dados){
  if(msg){caixa(385,114,510,49);rotulo(msg,640,146,18,verde,'center')}
  if(pause||!hp){caixa(386,301,508,110);rotulo(!hp?'Voltando à orla…':'Pausa · Esc para continuar',640,366,26,verde,'center')}
 }
-let jogo,pacote,animacao,anterior=0,rodando=false
+let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
@@ -362,6 +362,7 @@ async function entrar(solo,criar=false){
   jogo._sessao()
   if(solo)return exibir(true)
   apelido=el('nome').value
+ aparencia=Number(el('aparencia').value)
   el('erro').textContent='Conectando à sala…'
   const codigo=el('pin').value.trim()
   if(criar||codigoValido.test(codigo))return await abrirP2P(criar,codigo)

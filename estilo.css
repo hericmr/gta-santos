@@ -52,3 +52,5 @@ canvas{display:block;max-height:calc(100dvh - 110px);max-width:100%;width:min(10
  #sala:has(#convite:not([hidden])) canvas{max-height:calc(100dvh - 112px);width:min(100%, (100dvh - 112px)*16/9)}
 }
 #cancelar{width:100%;margin-top:10px}
+
+select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid #36515f;color:inherit;background:#142d3a;padding:14px;margin-top:7px}
