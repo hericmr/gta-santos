@@ -12,6 +12,7 @@ function aviso(texto){
 }
 function desligar(){
  versao++
+ if(stream&&rede)rede.microfone(null)
  stream?.getTracks().forEach(t=>t.stop())
  fonte?.disconnect();voz?.disconnect()
  if(voz)voz.port.onmessage=null
@@ -23,19 +24,24 @@ function desligar(){
 }
 el('voz').onclick=async()=>{
  if(stream)return desligar()
- if(!window.isSecureContext||!navigator.mediaDevices||!audio?.audioWorklet)
+ if(!window.isSecureContext||!navigator.mediaDevices||!audio||(!rede&&!audio.audioWorklet))
   return aviso('Use HTTPS ou localhost para ativar o microfone.')
  const pedido=++versao
  el('voz').disabled=true
  try{
   await audio.resume()
-  worklet??=audio.audioWorklet.addModule('mic.js')
+  if(!rede)worklet??=audio.audioWorklet.addModule('mic.js')
   await worklet
   if(pedido!==versao)return
   const mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
   if(pedido!==versao){mic.getTracks().forEach(t=>t.stop());return}
   stream=mic
   stream.getAudioTracks()[0].onended=desligar
+  if(rede){
+   rede.microfone(stream)
+   el('voz').classList.add('ativo');el('voz').textContent='Desligar voz'
+   return
+  }
   fonte=audio.createMediaStreamSource(stream)
   voz=new AudioWorkletNode(audio,'voz')
   voz.port.onmessage=e=>{if(ws?.bufferedAmount<8192&&[...participantes].some(n=>n!==apelido&&!direto(n)))enviar(e.data)}
@@ -48,7 +54,7 @@ el('voz').onclick=async()=>{
  }finally{if(pedido===versao)el('voz').disabled=false}
 }
 el('ouvir').onclick=()=>{
- ouvindo=!ouvindo
+ ouvindo=!ouvindo;rede?.ouvir()
  for(const p of pares.values())p.gain.gain.value=Number(ouvindo)
  el('ouvir').textContent=ouvindo?'Silenciar vozes':'Ouvir vozes'
  audio?.resume()
@@ -304,10 +310,13 @@ function passo(tempo){
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
  painel(dados)
  const saida=jogo.UTF8ToString(jogo._enviar())
- if(saida&&ws?.bufferedAmount<16384)enviar(saida)
+ if(saida&&rede)rede.enviar(saida)
+ else if(saida&&ws?.bufferedAmount<16384)enviar(saida)
  animacao=requestAnimationFrame(passo)
 }
 function exibir(solo){
+ el('convite').hidden=!rede
+ el('cancelar').hidden=true
  el('carga').hidden=true
  el('sair').textContent=solo?'Multiplayer':'Sair da sala'
  el('inicio').hidden=true;el('sala').hidden=false
@@ -317,14 +326,15 @@ function exibir(solo){
  animacao=requestAnimationFrame(passo)
 }
 function finalizar(motivo){
+ el('cancelar').hidden=true
  el('carga').hidden=true
  rodando=false;cancelAnimationFrame(animacao);sincronizarFala(-1,0);vozesMac.length=0
  if(document.pointerLockElement===canvas)document.exitPointerLock()
- ws=null;desligar();for(const n of pares.keys())limparPar(n)
+ rede?.fechar();rede=null;ws=null;desligar();for(const n of pares.keys())limparPar(n)
  participantes=[];ativos=[];audio?.close();audio=worklet=null
  pressionadas.clear();fila.clear();ctx.clearRect(0,0,1280,720)
  el('inicio').hidden=false;el('sala').hidden=true
- el('iniciar').disabled=el('solo').disabled=carregando=false
+ el('criar').disabled=el('iniciar').disabled=el('solo').disabled=carregando=false
  el('erro').textContent=motivo||'Sala desconectada. Tente entrar novamente.'
 }
 function ativarSom(){
@@ -340,9 +350,9 @@ function ativarSom(){
 for(const evento of ['pointerdown','keydown'])window.addEventListener(evento,()=>{
  if(rodando)ativarSom()
 },{capture:true})
-async function entrar(solo){
+async function entrar(solo,criar=false){
  if(carregando||rodando)return
- carregando=el('iniciar').disabled=el('solo').disabled=true
+ carregando=el('criar').disabled=el('iniciar').disabled=el('solo').disabled=true
  el('erro').textContent='Carregando a cidade em 3D…'
  if(!solo)ativarSom()
  try{
@@ -351,8 +361,9 @@ async function entrar(solo){
   if(solo)return exibir(true)
   apelido=el('nome').value
   el('erro').textContent='Conectando à sala…'
-  if(!window.SANTOS_SERVIDOR&&location.hostname.endsWith('.github.io'))
-   return finalizar('Esta cópia ainda não tem servidor multiplayer. Use Explorar sozinho.')
+  const codigo=el('pin').value.trim()
+  if(criar||codigoValido.test(codigo))return await abrirP2P(criar,codigo)
+  if(!/^\d{6}$/.test(codigo))return finalizar('Confira o código do convite.')
   const url=window.SANTOS_SERVIDOR||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogar')
   const socket=new WebSocket(url);ws=socket;ws.binaryType='arraybuffer'
   ws.onopen=()=>enviar(el('pin').value+' '+apelido)
@@ -371,6 +382,13 @@ async function entrar(solo){
  }catch(e){finalizar(e.message||'Erro ao iniciar o motor WebGL.')}
 }
 el('entrar').onsubmit=e=>{e.preventDefault();entrar(false)}
+el('cancelar').onclick=()=>finalizar('Conexão cancelada.')
+el('criar').onclick=()=>{if(el('nome').reportValidity())entrar(false,true)}
+el('convite').onclick=async()=>{
+ const link=new URL(location.href);link.hash='sala='+rede.codigo
+ try{await navigator.clipboard.writeText(link.href);aviso('Link de convite copiado')}
+ catch{prompt('Copie o convite',link.href)}
+}
 el('solo').onclick=()=>entrar(true)
 el('sair').onclick=()=>{
  if(ws){desligar();ws.close(1000,'Você saiu da sala.')}
@@ -403,7 +421,7 @@ function teclado(e){
 window.addEventListener('keydown',teclado)
 window.addEventListener('keyup',teclado)
 window.addEventListener('blur',()=>{for(const k of pressionadas)tecla(k,false)})
-window.addEventListener('pagehide',()=>{desligar();ws?.close()})
+window.addEventListener('pagehide',()=>{desligar();rede?.fechar();ws?.close()})
 canvas.oncontextmenu=e=>e.preventDefault()
 const arrastos=new Map()
 function pulsar(k){tecla(k,true);tecla(k,false)}
@@ -438,4 +456,9 @@ for(const b of document.querySelectorAll('[data-key]')){
 }
 
 // Inicia a exploração local sem abrir conexão com a sala ou pedir microfone.
-entrar(true)
+const convite=new URLSearchParams(location.hash.slice(1)).get('sala')
+if(codigoValido.test(convite)){
+ el('pin').value=convite
+ finalizar('Convite recebido. Escolha seu apelido para entrar.')
+ history.replaceState(null,'',location.pathname+location.search)
+}else entrar(true)

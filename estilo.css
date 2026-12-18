@@ -43,3 +43,12 @@ canvas{display:block;max-height:calc(100dvh - 110px);max-width:100%;width:min(10
 #voltar{position:absolute;top:6%;right:3%;background:#071925e6}
 @media(pointer:coarse){#toque{bottom:4%}#toque button{padding:10px 12px}}
 @media(max-width:600px) and (pointer:coarse){#toque button{font-size:12px;padding:8px}#toque .atalhos{bottom:110%}}
+#criar{width:100%;margin-top:14px;color:var(--agua);border-color:var(--agua)}
+#convite{font-size:12px;padding:8px;color:var(--agua)}
+#nomes{white-space:pre-wrap}
+@media(max-width:760px),(max-height:490px){
+ footer{display:flex;padding:3px 2vw;font-size:11px}
+ footer details{display:none}
+ #sala:has(#convite:not([hidden])) canvas{max-height:calc(100dvh - 112px);width:min(100%, (100dvh - 112px)*16/9)}
+}
+#cancelar{width:100%;margin-top:10px}
