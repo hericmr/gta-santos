@@ -39,3 +39,7 @@ canvas{display:block;max-height:calc(100dvh - 110px);max-width:100%;width:min(10
 
 #carga{display:grid;place-content:center;text-align:center;min-height:100dvh;background:linear-gradient(#03131f77,#03131fd9),url(orla.jpg) center/cover}
 #carga p{color:#fff}
+
+#voltar{position:absolute;top:6%;right:3%;background:#071925e6}
+@media(pointer:coarse){#toque{bottom:4%}#toque button{padding:10px 12px}}
+@media(max-width:600px) and (pointer:coarse){#toque button{font-size:12px;padding:8px}#toque .atalhos{bottom:110%}}

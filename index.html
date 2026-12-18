@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>gta Santos v.00</title>
+<title>gta Santos v.01</title>
 <link rel="stylesheet" href="estilo.css">
 <body>
-<div id="carga" role="status"><div class="marca">gta Santos <b>v.00</b></div><p>Carregando a cidade…</p></div>
+<div id="carga" role="status"><div class="marca">gta Santos <b>v.01</b></div><p>Carregando a cidade…</p></div>
 <main id="inicio" hidden>
  <form id="entrar">
-  <div class="marca">gta Santos <b>v.00</b></div>
+  <div class="marca">gta Santos <b>v.01</b></div>
   <p>Explore a cidade com até 8 jogadores.</p>
   <label>Apelido<input id="nome" required maxlength="14" pattern="[A-Za-z0-9_\-]{1,14}" placeholder="Seu nome no jogo" autocomplete="nickname"></label>
   <label>Código da sala<input id="pin" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 dígitos" autocomplete="off"></label>
@@ -18,20 +18,21 @@
  </form>
 </main>
 <main id="sala" hidden>
- <header><strong>gta Santos <b>v.00</b></strong><span id="online"></span>
+ <header><strong>gta Santos <b>v.01</b></strong><span id="online"></span>
  <button id="voz">Ativar voz</button><button id="ouvir">Silenciar vozes</button><button id="tela">Tela cheia</button><button id="sair">Multiplayer</button></header>
  <div id="vista">
-  <canvas width="1280" height="720" id="jogo" aria-label="gta Santos v.00"></canvas>
+  <canvas width="1280" height="720" id="jogo" aria-label="gta Santos v.01"></canvas>
   <canvas id="hud" width="1280" height="720" aria-hidden="true"></canvas>
   <div id="aviso" role="status"></div>
+  <button id="voltar" hidden>Voltar</button>
   <div id="toque">
-   <div class="atalhos"><button data-key="i">Ana Costa</button><button data-key="m">Mapa</button><button data-key="c">Câmera</button></div>
+   <div class="atalhos"><button data-key="Tab">iFuck</button><button data-key="l">Pedido</button><button data-key="Shift">Correr</button><button data-key="m">Mapa</button><button data-key="c">Câmera</button></div>
    <div><button data-key="a">◀</button><button data-key="d">▶</button></div>
    <div><button data-key="Enter">Entrar / sair</button><button data-key="Space">Freio</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
   </div>
  </div>
  <footer><span id="nomes"></span><details><summary>Controles</summary>
- WASD ou setas · Espaço freia ou dispara · Enter entra e sai do carro · Shift corre · C muda a câmera · M abre o mapa · I vai à Independência · G vai ao Gonzaga · V alterna o motor · 1 e 2 equipam armas · 0 guarda · X recarrega · Esc pausa</details></footer>
+ Tab abre o iFuck · L aceita, retira e entrega · WASD ou setas movimentam · Clique na cena para capturar o mouse ou arraste com o botão direito · + e − ajustam a sensibilidade · Espaço freia, pula ou dispara · Enter monta, desmonta ou embarca · Shift corre · C muda a câmera · M abre o mapa · I vai à Independência · G vai ao Gonzaga · V alterna o som · 1 e 2 equipam armas · 0 guarda · X recarrega · Esc pausa</details></footer>
 </main>
 <script src="config.js"></script><script src="motor.js"></script><script src="jogo.js"></script>
 </body></html>
