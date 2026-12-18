@@ -235,7 +235,8 @@ function painel(dados){
  const [bike,servico,fone,topo,ativo,retirado,total,tx,ty,fala,offset,balcao]=v.slice(23,35).map(Number)
  const bus=v[35],porta=+v[36],linha=v[37],pertoBike=+v[38],ocupado=+v[39],online=+v[42]
  emMapa=!!map;telefone=!!fone;cena=fala>=0;pausado=!!pause;arma=!!gun
- if((telefone||emMapa||cena||pause||car||bus!=='-')&&document.pointerLockElement===canvas)document.exitPointerLock()
+ // Dirigir e apertar teclas de movimento não deve soltar a captura do mouse.
+ if((telefone||emMapa||cena||pause)&&document.pointerLockElement===canvas)document.exitPointerLock()
  el('toque').hidden=telefone||emMapa||cena||!!pause
  el('voltar').hidden=!(emMapa||pause)
  sincronizarFala(mute||pause?-1:fala,offset)
