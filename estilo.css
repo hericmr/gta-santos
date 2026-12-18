@@ -1,0 +1,41 @@
+*{box-sizing:border-box}
+:root{font:16px system-ui;color:#f6fbfc;background:#07161f;--agua:#65ebca}
+body{margin:0} [hidden]{display:none!important}
+#inicio{min-height:100dvh;display:grid;align-items:center;padding:5vw;background:linear-gradient(90deg,#03131fe6,transparent 77%),url(orla.jpg) 35% center/cover}
+form{padding:clamp(22px,3vw,46px);background:#071925ee;border:1px solid #ffffff29;border-radius:22px;width:min(415px,100%);box-shadow:0 24px 80px #0004}
+.marca,strong{font-weight:950;font-style:italic;letter-spacing:-.055em;white-space:nowrap}
+.marca{font-size:clamp(38px,6vw,58px);line-height:1}
+b{color:var(--agua)}
+p,output,footer{color:#bed0d9}
+p{margin:12px 0 28px}
+label,output{display:block;font-size:14px;margin-top:18px}
+input,button{font:inherit;border-radius:10px;border:1px solid #36515f;color:inherit;background:#142d3a;padding:11px 14px}
+input{display:block;width:100%;font-size:17px;margin-top:7px;padding:14px}
+input::placeholder{color:#97abb6}
+button,summary{cursor:pointer;font-weight:650}
+button:hover,button:focus-visible,input:focus{border-color:var(--agua)}
+button:active,#iniciar,#voz.ativo{background:var(--agua);color:#08232b}
+#iniciar{margin-top:24px;width:100%;padding:15px}
+output{min-height:20px;text-align:center}
+#sala{display:flex;flex-direction:column;min-height:100dvh}
+header,footer{display:flex;align-items:center;gap:9px;padding:10px 2vw;flex-wrap:wrap;font-size:14px}
+header strong{font-size:21px}
+#online,#nomes{margin-right:auto;color:var(--agua)}
+#vista{position:relative;display:grid;place-items:center;flex:1;background:#030b10;overflow:hidden}
+canvas{display:block;max-height:calc(100dvh - 110px);max-width:100%;width:min(100%, (100dvh - 110px)*16/9);height:auto;touch-action:none}
+#aviso{position:absolute;top:17%;padding:8px 16px;background:#061a26ed;border-radius:12px;pointer-events:none}
+#aviso:empty{display:none}
+#toque{display:none;position:absolute;bottom:13%;width:96%;justify-content:space-between;pointer-events:none}
+#toque button{padding:13px;background:#071925bd;pointer-events:auto;touch-action:none;user-select:none}
+#toque button:active{background:#148a71}
+@media(pointer:coarse){#toque{display:flex}}
+@media(max-width:760px),(max-height:490px){header strong,footer{display:none}header{gap:4px;font-size:12px}button{padding:8px}canvas{max-height:calc(100dvh - 68px);width:min(100%, (100dvh - 68px)*16/9)}}
+#solo{margin-top:10px;width:100%}
+#vista canvas{grid-area:1/1}
+#hud{pointer-events:none}
+#toque .atalhos{position:absolute;bottom:120%;left:0}
+#aviso{z-index:2}
+:disabled{opacity:.55}
+
+#carga{display:grid;place-content:center;text-align:center;min-height:100dvh;background:linear-gradient(#03131f77,#03131fd9),url(orla.jpg) center/cover}
+#carga p{color:#fff}
