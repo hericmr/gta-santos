@@ -233,11 +233,16 @@ function painel(dados){
  const [x,y,a,speed,car,hp,score,goal,time,dist,map,pause,hide,gun,mun,mute,shot,hit,reload,bx,by]=v.map(Number)
  posicaoJogador={x,y}
  const [bike,servico,fone,topo,ativo,retirado,total,tx,ty,fala,offset,balcao]=v.slice(23,35).map(Number)
- const bus=v[35],porta=+v[36],linha=v[37],pertoBike=+v[38],ocupado=+v[39],online=+v[42]
+ const bus=v[35],porta=+v[36],linha=v[37],pertoBike=+v[38],ocupado=+v[39],online=+v[42],carona=+(v[43]||-1),caronaPerto=+(v[44]||-1)
  emMapa=!!map;telefone=!!fone;cena=fala>=0;pausado=!!pause;arma=!!gun
  // Dirigir e apertar teclas de movimento não deve soltar a captura do mouse.
  if((telefone||emMapa||cena||pause)&&document.pointerLockElement===canvas)document.exitPointerLock()
  el('toque').hidden=telefone||emMapa||cena||!!pause
+ el('mobile-enter').textContent=carona>=0?'Sair':caronaPerto>=0?'Carona':bike?'Descer':car?'Sair':'Entrar'
+ el('mobile-run').hidden=!!(car||bike||bus!=='-'||carona>=0)
+ el('mobile-gas').hidden=!(car||bike)
+ el('mobile-brake').hidden=!(car||bike)
+ el('mobile-action').textContent=arma?'Atirar':car||bike?'Freio':'Pular'
  el('voltar').hidden=!(emMapa||pause)
  sincronizarFala(mute||pause?-1:fala,offset)
  efeitos(car&&!mute&&!pause&&!map&&hp?42+Math.abs(speed)*3.6:0,shot)
@@ -438,7 +443,8 @@ canvas.onpointerdown=e=>{
  if(cena)return pulsar('Space')
  if(emMapa||telefone)return jogo._apontar((e.clientX-r.left)*1280/r.width,(e.clientY-r.top)*720/r.height)
  if(e.pointerType==='touch'){
-  arrastos.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);return
+  if(e.clientX>innerWidth*.43){arrastos.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)}
+  return
  }
  if(e.button===0&&document.pointerLockElement!==canvas){
   canvas.requestPointerLock?.()?.catch(()=>aviso('Arraste com o botão direito para olhar'))
@@ -454,6 +460,23 @@ canvas.onpointermove=e=>{
   arrastos.set(e.pointerId,[e.clientX,e.clientY])
  }else if(document.pointerLockElement===canvas||(e.buttons&2))jogo._mirar(e.movementX,e.movementY)
 }
+const stick=document.querySelector('#joystick'),nub=document.querySelector('#analog'),sticks=new Map()
+function moverStick(e){
+ const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2
+ let dx=e.clientX-cx,dy=e.clientY-cy,mag=Math.hypot(dx,dy),lim=r.width*.32
+ if(mag>lim){dx*=lim/mag;dy*=lim/mag}
+ nub.style.transform=`translate(${dx}px,${dy}px)`
+ const x=(e.clientX-cx)/lim,y=(e.clientY-cy)/lim
+ const dir={w:y<-.25,s:y>.25,a:x<-.25,d:x>.25}
+ for(const [k,on] of Object.entries(dir))tecla(k,on&&Math.abs(k==='w'||k==='s'?y:x)>.25)
+}
+stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);sticks.set(e.pointerId,true);moverStick(e)}
+stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
+function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
+stick.onpointerup=liberarStick;stick.onlostpointercapture=liberarStick
+el('novidades').hidden=false
+ try{if(!localStorage.getItem('santos-novidades-04')){el('changelog').showModal();localStorage.setItem('santos-novidades-04','1')}}catch{}
+el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);tecla(b.dataset.key,true)}

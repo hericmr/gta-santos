@@ -28,14 +28,16 @@
   <canvas id="hud" width="1280" height="720" aria-hidden="true"></canvas>
   <div id="aviso" role="status"></div>
   <button id="voltar" hidden>Voltar</button>
-  <div id="toque">
-   <div class="atalhos"><button data-key="Tab">iFuck</button><button data-key="l">Pedido</button><button data-key="Shift">Correr</button><button data-key="m">Mapa</button><button data-key="c">Câmera</button></div>
-   <div><button data-key="a">◀</button><button data-key="d">▶</button></div>
-   <div><button data-key="Enter">Entrar / sair</button><button data-key="Space">Freio</button><button data-key="s">▼</button><button data-key="w">▲</button></div>
+ <div id="toque" aria-label="Controles de toque">
+   <div class="atalhos"><button data-key="Tab">Celular</button><button data-key="l">Pedido</button><button data-key="m">Mapa</button><button data-key="c">Câmera</button></div>
+   <div id="joystick" aria-label="Movimentação"><div id="analog"></div></div>
+   <div id="mobile-actions"><button data-key="Enter" id="mobile-enter">Entrar</button><button data-key="Shift" id="mobile-run">Correr</button><button data-key="Space" id="mobile-action">Ação</button><button data-key="w" id="mobile-gas">Acelerar</button><button data-key="s" id="mobile-brake">Frear</button></div>
   </div>
  </div>
  <footer><span id="nomes"></span><details><summary>Controles</summary>
  Tab abre o iFuck · L aceita, retira e entrega · WASD ou setas movimentam · Clique na cena para capturar o mouse ou arraste com o botão direito · + e − ajustam a sensibilidade · Espaço freia, pula ou dispara · Enter monta, desmonta ou embarca · Shift corre · C muda a câmera · M abre o mapa · I vai à Independência · G vai ao Gonzaga · V alterna o som · 1 e 2 equipam armas · 0 guarda · X recarrega · Esc pausa</details></footer>
 </main>
+<dialog id="changelog"><form method="dialog"><button class="close">Fechar</button><h2>Novidades</h2><p>Melhorias em andamento</p><ul><li>Movimento mais suave para pedestres, carros e ônibus em salas online.</li><li>Voz por proximidade com indicador de distância.</li><li>Carona para um passageiro no carro de outro jogador.</li><li>Controles de toque com joystick, câmera por arraste e botões contextuais.</li></ul></form></dialog>
+<button id="novidades" hidden>Novidades</button>
 <script src="config.js"></script><script src="motor.js"></script><script src="p2p.js"></script><script src="jogo.js"></script>
 </body></html>

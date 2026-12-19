@@ -17,7 +17,7 @@ async function abrirP2P(criar,codigo){
  const sala=joinRoom({appId:'santos3d-web-v1',identity:identidade,password:codigo,
   maxReceiveBytes:65536,relayConfig:window.SANTOS_RELAYS},codigo.slice(0,8))
  const canal=sala.makeAction('santos')
- const jogadores=new Map(),audios=new Map(),pendentes=new Map(),enviando=new Set()
+ const posicoes=new Map(),jogadores=new Map(),audios=new Map(),pendentes=new Map(),enviando=new Set()
  let host=criar?eu:null,ultimo=performance.now(),timer,fechada=false
  function mandar(target,dados){
   return canal.send(dados,{target}).catch(()=>{})
@@ -45,7 +45,7 @@ async function abrirP2P(criar,codigo){
   audios.set(id,{elemento,fonte,gain,nivel,amostra:new Float32Array(1024),ate:0})
  }
  function dentroDoAlcance(id){
-  const p=jogadores.get(id)?.pos
+  const p=posicoes.get(jogadores.get(id)?.nome)
   return !!p&&Math.hypot(posicaoJogador.x-p.x,posicaoJogador.y-p.y)<=ALCANCE_VOZ
  }
  function mostrar(){
@@ -59,7 +59,7 @@ async function abrirP2P(criar,codigo){
     for(const x of a.amostra)soma+=x*x
     if(soma/a.amostra.length>.000225)a.ate=performance.now()+300
    }
-   nomes.push(j.nome+(id===host?' ★':'')+(j.mic?(a?.ate>performance.now()?' ● falando':' · mic'):''))
+   nomes.push(j.nome+(id===host?' ★':'')+(j.mic&&id!==eu&&!dentroDoAlcance(id)?' · longe':j.mic?(a?.ate>performance.now()?' ● falando':' · mic'):''))
   }
   const texto=nomes.join('   ·   ')
   if(el('nomes').textContent!==texto)el('nomes').textContent=texto
@@ -71,7 +71,7 @@ async function abrirP2P(criar,codigo){
    sala.addStream(stream,{target:id}).catch(()=>{if(!fechada)aviso('Não foi possível compartilhar a voz com um participante.')})
  }
  function publicar(){
-  const lista=Array.from(jogadores,([id,j])=>[id,j.nome,j.mic,j.pos||null,j.appearance||0])
+  const lista=Array.from(jogadores,([id,j])=>[id,j.nome,j.mic,null,j.appearance||0])
   for(const id of jogadores.keys())if(id!==eu)mandar(id,{lista})
   mostrar()
  }
@@ -84,7 +84,7 @@ async function abrirP2P(criar,codigo){
    if(stream)sala.removeStream(stream)
   }
   if(criar){jogadores.get(eu).mic=!!midia;publicar()}
-  else if(host)mandar(host,{mic:!!midia,pos:posicaoJogador})
+  else if(host)mandar(host,{mic:!!midia})
  }
  function aceitar(id,nome,appearance=0){
   if(jogadores.has(id)||typeof nome!=='string'||!/^[A-Za-z0-9_-]{1,14}$/.test(nome))return
@@ -103,6 +103,14 @@ async function abrirP2P(criar,codigo){
  }
  function aplicar(dados){
   if(!pacote(dados))return finalizar('Dados incompatíveis com a sala.')
+  // As coordenadas já vêm no estado da partida, inclusive as do anfitrião.
+  for(const linha of dados.split('\n')){
+   if(linha.startsWith('FRAME '))posicoes.clear()
+   if(linha.startsWith('PLAYER ')){
+    const campos=linha.split(' ')
+    posicoes.set(campos[2],{x:+campos[6],y:+campos[7]})
+   }
+  }
   ultimo=performance.now()
   if(!rodando&&dados.includes('SPAWN '))exibir(false)
  }
@@ -139,8 +147,7 @@ async function abrirP2P(criar,codigo){
     if(msg.length>8192||!comando(j.vaga,msg))retirar(id)
    }else{
     if(typeof msg.mic==='boolean')j.mic=msg.mic
-    if(msg.pos&&Number.isFinite(msg.pos.x)&&Number.isFinite(msg.pos.y))j.pos=msg.pos
-    publicar()
+    if(typeof msg.mic==='boolean')publicar()
    }
   }else if(id===host){
    if(typeof msg==='string')return aplicar(msg)
@@ -179,10 +186,7 @@ async function abrirP2P(criar,codigo){
  el('cancelar').hidden=criar
  el('pin').value=codigo
  el('convite').textContent='Copiar convite · '+codigo
- if(criar)aceitar(eu,apelido)
- timer=setInterval(()=>{
-  ciclo()
-  if(!fechada&&!criar&&host)mandar(host,{pos:posicaoJogador})
- },50)
+ if(criar)aceitar(eu,apelido,aparencia)
+ timer=setInterval(ciclo,50)
  sala.ready.catch(()=>{if(!fechada)finalizar('Falha ao iniciar o WebRTC.')})
 }
