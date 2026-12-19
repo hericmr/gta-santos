@@ -249,7 +249,7 @@ function painel(dados){
  ctx.clearRect(0,0,1280,720)
  if(cena&&!pause){legenda(fala);return}
  if(hide&&!pause&&!map&&!telefone&&hp)return
- if(hit>0){ctx.fillStyle='rgba(255,40,10,.22)';ctx.fillRect(0,0,1280,720)}
+
  if(map){ctx.fillStyle=fundo;ctx.fillRect(0,0,1280,720);caixa(427,20,426,680)}
  const mx=map?640:132,my=map?360:578,k=map ? .079 : .57
  const ox=mx-(map?2450:x)*k,oy=my-(map?4050:y)*k
@@ -291,13 +291,23 @@ function painel(dados){
   rotulo(car||bike?Math.round(Math.abs(speed)*3.6)+' km/h':bus!=='-'?(porta?'Portas abertas':+v[41]?'Parada solicitada':'Em viagem'):gun?(reload?'Recarregando':mun+' tiros'):'Enter   Interagir',1146,654,18,'white','center')
  }
  let dica=balcao?(bike?'Enter   Descer da bicicleta':'L   Receber o pacote da atendente'):bus!=='-'?(porta?'Enter   Desembarcar':'Enter   Pedir parada'):bike?'W   Pedalar    Shift   Acelerar    Espaço   Frear    Enter   Descer':car?'WASD   Dirigir     Espaço   Frear     Enter   Sair':linha!=='-'?'Enter   Embarcar na linha '+linha:pertoBike?'Enter   Pedalar':ocupado?'Enter   Tomar carro':'WASD   Andar     Shift   Correr     Enter   Interagir'
+ if(gun)dica='Clique ou Espaço   Atirar      X   Recarregar      0   Guardar'
  caixa(310,640,618,44);rotulo(dica,619,668,16,'white','center')
  if(topo<735&&servico)app(x,y,v)
- if(gun){ponto(640,360,4,'white');ponto(640,360,2,'#152339')}
+
  for(const linha of outros)if(linha){
   const [n,X,Y,vida]=linha.split(' ');caixa(X-74,Y-25,148,31);rotulo(n+' · '+vida,+X,Y-4,15,verde,'center')
  }
  if(msg){caixa(385,114,510,49);rotulo(msg,640,146,18,verde,'center')}
+ if(gun&&hp&&!pause&&!telefone){
+  ctx.save();ctx.translate(640,360)
+  ctx.strokeStyle=hit>0?'#ff5236':'white';ctx.lineWidth=2.6;ctx.lineCap='butt'
+  ctx.beginPath()
+  for(let i=0;i<4;i++){
+   ctx.moveTo(5,0);ctx.lineTo(13,0);ctx.rotate(Math.PI/2)
+  }
+  ctx.stroke();ponto(0,0,1.7,'white');ctx.restore()
+ }
  if(pause||!hp){caixa(386,301,508,110);rotulo(!hp?'Voltando à orla…':'Pausa · Esc para continuar',640,366,26,verde,'center')}
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
