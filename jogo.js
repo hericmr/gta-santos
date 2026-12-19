@@ -210,7 +210,7 @@ function app(x,y,v){
  ponto(304-ox,424-oy,13,vermelho);ponto(304-ox,424-oy,5,'white')
  ponto(ox,oy,11,'white');ponto(ox,oy,8,'#216bff')
  caixa(20,122,97,26);rotulo('Ver mapa',68,140,13,'white','center')
- rotulo('© OpenStreetMap',282,308,11,'white','right');ctx.restore()
+ rotulo('© colaboradores do OpenStreetMap',282,308,11,'white','right');ctx.restore()
  rotulo(ativo?(retirado?'EM ENTREGA':'EM RETIRADA'):'NOVO PEDIDO',29,349,13,vermelho)
  rotulo('#'+(1001+total),275,349,14,cinza,'right')
  rotulo(mac?'MacLixo':ativo&&retirado?'Até o cliente':'Até a retirada',29,383,20,escuro)
@@ -485,7 +485,7 @@ stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=liberarStick;stick.onlostpointercapture=liberarStick
 el('novidades').hidden=false
- try{if(!localStorage.getItem('santos-novidades-04')){el('changelog').showModal();localStorage.setItem('santos-novidades-04','1')}}catch{}
+ try{if(!localStorage.getItem('santos-novidades-06')){el('changelog').showModal();localStorage.setItem('santos-novidades-06','1')}}catch{}
 el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
 for(const b of document.querySelectorAll('[data-key]')){
