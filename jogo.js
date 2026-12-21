@@ -340,6 +340,7 @@ function painel(dados){
   }
  }
  const entregando=Number(v[52])>0
+ const tipoBike=Number(v[54]||0),acaoBike=Number(v[55]||0)
  emMapa=!!map;telefone=!!fone;cena=fala>=0||entregando;pausado=!!pause;arma=!!gun
  // Dirigir e apertar teclas de movimento não deve soltar a captura do mouse.
  if((marcando||telefone||emMapa||cena||pause)&&document.pointerLockElement===canvas)document.exitPointerLock()
@@ -353,7 +354,7 @@ function painel(dados){
  el('direcao').hidden=el('pedais').hidden=!veiculo
  el('joystick').hidden=veiculo||passageiro
  el('mobile-brake').ariaLabel=bike?'Frear':'Frear e dar ré'
- el('mobile-enter').textContent=marcando?'Copiar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':pertoBike?'Montar':'Entrar'
+ el('mobile-enter').textContent=marcando?'Copiar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4?'Roubar':acaoBike>0?'Montar':'Entrar'
  el('mobile-run').hidden=!marcando&&!!(car||passageiro)
  el('mobile-run').textContent=marcando?'Preciso':bike?'Sprint':'Correr'
  el('mobile-action').hidden=marcando||!!bike||passageiro
@@ -369,7 +370,7 @@ function painel(dados){
  const status=veiculo?Math.round(Math.abs(speed)*3.6)+' km/h':arma?(reload?'Recarregando':mun+' tiros'):bus!=='-'?'Linha '+bus:''
  const tarefa=servico&&ativo?(retirado?'Entrega':'Retirada')+' · '+Math.ceil(Math.hypot(tx-x,ty-y))+' m':''
  el('estado').textContent=marcando?'':[status,tarefa,online?'Vida '+hp:''].filter(Boolean).join('\n')
- efeitos(!marcando&&car&&!mute&&!pause&&!map&&hp?42+Math.abs(speed)*3.6:0,shot)
+ efeitos(!marcando&&!mute&&!pause&&!map&&hp&&(car||(bike&&tipoBike===2))?(bike?68+Math.abs(speed)*4.2:42+Math.abs(speed)*3.6):0,shot)
  ctx.clearRect(0,0,1280,720)
  if(marcando){
   caixa(331,24,618,81)
@@ -427,22 +428,21 @@ function painel(dados){
  caixa(25,22,400,78);rotulo(bairro+'   /   SANTOS',44,52,16,verde);rotulo(rua,44,81,18)
  if(online){caixa(477,22,326,68);rotulo('Vida  '+hp+'     •     Eliminações  '+score,640,64,18,verde,'center')}
  if(!telefone){
-  caixa(923,22,331,78)
   if(servico){
+   caixa(923,22,331,78)
    rotulo('Tab   iFuck   •   Entregas '+total,945,52,16,verde)
    const etapa=total<=1&&!retirado?'MacLixo':retirado?'Entregar':'Retirar'
    rotulo(ativo?'L   '+etapa+'   •   '+Math.ceil(Math.hypot(tx-x,ty-y))+' m':'L   Aceitar pedido',945,80)
-  }else{
-   rotulo('CIRCUITO DA ORLA     '+goal+'/8',945,52,16,verde)
-   rotulo(goal<8?'Próximo arco  '+Math.round(dist)+' m     '+Math.floor(time)+' s':'Concluído em '+time+' s',945,80)
   }
   caixa(1040,580,212,100)
-  rotulo(bike?'BIKE • iFuck':car?'CARRO':bus!=='-'?'Linha '+bus:'A PÉ',1146,617,19,verde,'center')
+  rotulo(bike?(tipoBike===2?'MOTO':tipoBike===1?'MOTO ELÉTRICA':'BIKE • iFuck'):car?'CARRO':bus!=='-'?'Linha '+bus:'A PÉ',1146,617,19,verde,'center')
   rotulo(car||bike?Math.round(Math.abs(speed)*3.6)+' km/h':bus!=='-'?(porta?'Portas abertas':+v[41]?'Parada solicitada':'Em viagem'):gun?(reload?'Recarregando':mun+' tiros'):'Enter   Interagir',1146,654,18,'white','center')
  }
- let dica=balcao?(bike?'Enter   Descer da bicicleta':'L   Receber o pacote da atendente'):bus!=='-'?(porta?'Enter   Desembarcar':'Enter   Pedir parada'):bike?'W   Pedalar    Shift   Acelerar    Espaço   Frear    Enter   Descer':car?'WASD   Dirigir     Espaço   Frear     Enter   Sair':linha!=='-'?'Enter   Embarcar na linha '+linha:pertoBike?'Enter   Pedalar':ocupado?'Enter   Tomar carro':'WASD   Andar     Shift   Correr     Enter   Interagir'
+ const dicasMont=['','Enter   Pedalar','Enter   Subir na moto elétrica','Enter   Subir na moto','Enter   Roubar bike','Enter   Roubar moto elétrica','Enter   Roubar moto']
+ const nomeMont=tipoBike===2?'moto':tipoBike===1?'moto elétrica':'bicicleta'
+ let dica=balcao?(bike?'Enter   Descer da '+nomeMont:'L   Receber o pacote da atendente'):bus!=='-'?(porta?'Enter   Desembarcar':'Enter   Pedir parada'):bike?(tipoBike?'W   Acelerar    A/D   Virar    Shift   Turbo    Espaço   Frear    Enter   Descer':'W   Pedalar    Shift   Acelerar    Espaço   Frear    Enter   Descer'):car?'WASD   Dirigir     Espaço   Frear     Enter   Sair':linha!=='-'?'Enter   Embarcar na linha '+linha:acaoBike>0?dicasMont[acaoBike]:ocupado?'Enter   Tomar carro':'WASD   Andar     Shift   Correr     Enter   Interagir'
  if(servico&&ativo&&retirado&&Math.hypot(tx-x,ty-y)<5)
-  dica=bike?'Enter   Descer da bicicleta':Math.hypot(tx-x,ty-y)>2?'Aproxime-se do cliente':'L   Entregar o pacote ao cliente'
+  dica=bike?'Enter   Descer da '+nomeMont:Math.hypot(tx-x,ty-y)>2?'Aproxime-se do cliente':'L   Entregar o pacote ao cliente'
  else if(gun)dica='Clique ou Espaço   Atirar      X   Recarregar      0   Guardar'
  caixa(310,640,618,44);rotulo(dica,619,668,16,'white','center')
  }
@@ -665,7 +665,7 @@ stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
 el('novidades').hidden=false
- try{if(!localStorage.getItem('santos-novidades-11')){el('changelog').showModal();localStorage.setItem('santos-novidades-11','1')}}catch{}
+ try{if(!localStorage.getItem('santos-novidades-12')){el('changelog').showModal();localStorage.setItem('santos-novidades-12','1')}}catch{}
 el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
 let modoAtual=''
