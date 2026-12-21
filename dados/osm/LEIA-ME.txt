@@ -1,9 +1,0 @@
-Santos 3D — terreno vetorial
-Dados © colaboradores do OpenStreetMap, sob ODbL 1.0.
-https://www.openstreetmap.org/copyright
-https://opendatacommons.org/licenses/odbl/1-0/
-
-camadas.json.gz e praias.json.gz contêm os dados da API Overpass.
-A data da extração consta em osm3s.timestamp_osm_base.
-terreno.bin contém as camadas projetadas, simplificadas e trianguladas
-para o jogo, com larguras de ruas e limites de água da base local.

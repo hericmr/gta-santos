@@ -1,0 +1,28 @@
+Santos 3D — terreno vetorial
+Dados © colaboradores do OpenStreetMap, sob ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+camadas.json.gz e praias.json.gz contêm os dados da API Overpass.
+A data da extração consta em osm3s.timestamp_osm_base.
+terreno.bin contém as camadas projetadas, simplificadas e trianguladas
+para o jogo. mar.geojson contém o recorte do oceano em WGS84,
+derivado das linhas natural=coastline de camadas.json.gz.
+As águas interiores e larguras de ruas usam também a base local.
+
+O relevo tem fonte independente da cartografia OSM.
+Mapzen Terrain Tiles — https://registry.opendata.aws/terrain-tiles/
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+Global ETOPO1 terrain data from NOAA.
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+edificacoes.bin — ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+© colaboradores do OpenStreetMap e Google Open Buildings V3 (Google Research)
+https://sites.research.google/gr/open-buildings/
+Setores 94cf e 94d1, polígonos S2 nível 6. Contornos reprojetados,
+simplificados e recuados, com exclusão de sobreposições e alturas estimadas.
+Formato little-endian: EDI1, número de registros uint32. Cada registro contém
+dois int16 (índices do setor de 64 m em X e Y), dois uint8 (altura em meios
+metros e número de vértices), depois pares int16 em oitavos de metro locais.
+Origem -46.340332, -23.931034. X positivo para leste, Y positivo para sul.
+Metros do cenário por grau: 8960*0.545/0.048065 e 11520*0.545/0.056473.

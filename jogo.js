@@ -141,7 +141,79 @@ function lista(data){
   if(n!==apelido&&(ativos.includes(n)||ativos.includes(apelido)))criarPar(n)
  }
 }
-const mapa=new Image();mapa.src='dados/mapa.png'
+const toque=matchMedia('(any-pointer:coarse)')
+const mosaico=new Map()
+let buscando=0
+function miniMapa(ox,oy,k,cx,cy,rx,ry){
+ const escala=mapaMundoPorPixel*k,lado=512*escala
+ const x0=ox+mapaMinX*k,y0=oy+mapaMinY*k
+ for(let i=Math.max(0,Math.floor((cx-rx-x0)/lado));i<=Math.min(12,Math.floor((cx+rx-x0)/lado));i++)
+ for(let j=Math.max(0,Math.floor((cy-ry-y0)/lado));j<=Math.min(8,Math.floor((cy+ry-y0)/lado));j++){
+  const chave=i+'_'+j
+  let img=mosaico.get(chave)
+  if(!img){
+   if(buscando>=2)continue
+   img=new Image();img.decoding='async';buscando++
+   img.onload=()=>buscando--
+   img.onerror=()=>{buscando--;setTimeout(()=>mosaico.delete(chave),5000)}
+   img.src='dados/partes/m'+chave+'.png'
+  }
+  mosaico.delete(chave);mosaico.set(chave,img)
+  if(img.naturalWidth)ctx.drawImage(img,x0+i*lado,y0+j*lado,img.naturalWidth*escala,img.naturalHeight*escala)
+ }
+ while(mosaico.size>24)mosaico.delete(mosaico.keys().next().value)
+}
+// Um quadrante por vez, priorizando a posição atual mesmo após teleporte.
+let baixando=false
+async function carregarEntorno(x,y){
+ if(baixando||!window.setoresSantos?.size)return
+ const ix=Math.floor(x/1024),iy=Math.floor(y/1024)
+ let chave,menor=Infinity
+ for(let i=ix-1;i<=ix+1;i++)for(let j=iy-1;j<=iy+1;j++){
+  const id=i+'_'+j
+  if(!setoresSantos.has(id))continue
+  const d=Math.hypot(Math.max(0,Math.abs(x-i*1024-512)-512),Math.max(0,Math.abs(y-j*1024-512)-512))
+  if(d<menor&&d<=560){menor=d;chave=id}
+ }
+ if(!chave)return
+ baixando=true;setoresSantos.delete(chave)
+ try{
+  const r=await fetch('dados/partes/'+chave+'.bin')
+  if(!r.ok)throw Error(r.status)
+  const bytes=new Uint8Array(await r.arrayBuffer())
+  const ptr=jogo._reservarTerreno(bytes.length)
+  if(!ptr)throw Error('Bloco inválido')
+  jogo.HEAPU8.set(bytes,ptr)
+  if(!jogo._instalarTerreno())throw Error('Terreno inválido')
+ }catch(e){
+  console.warn('Terreno',chave,e)
+  setTimeout(()=>setoresSantos.add(chave),4000)
+ }finally{baixando=false}
+}
+const regiao=new Image();regiao.decoding='async'
+let ultimaLinha,percurso,paradas
+function desenharLinha(id,ox,oy,k){
+ if(ultimaLinha!==id){
+  percurso=new Path2D();paradas=[]
+  for(const parte of jogo.UTF8ToString(jogo._itinerario()).trim().split('\n')){
+   const [via,pontos]=parte.split('|')
+   const coords=via.trim().split(' ').map(Number)
+   for(let i=0;i<coords.length;i+=2){
+    const x=ox+coords[i]*k,y=oy+coords[i+1]*k
+    if(i)percurso.lineTo(x,y)
+    else percurso.moveTo(x,y)
+   }
+   if(!pontos.trim())continue
+   const pares=pontos.trim().split(' ').map(Number)
+   for(let i=0;i<pares.length;i+=2)paradas.push([ox+pares[i]*k,oy+pares[i+1]*k])
+  }
+  ultimaLinha=id
+ }
+ ctx.strokeStyle='#ffbd50';ctx.lineWidth=2;ctx.stroke(percurso)
+ for(const [x,y] of paradas){ponto(x,y,2.4,'#0c1826');ponto(x,y,1.6,'#ffbd50')}
+}
+const mapaMinX=-80*256,mapaMinY=-14*256,mapaMaxX=20*256,mapaMaxY=52*256,mapaMundoPorPixel=4
+const centroMapaX=(mapaMinX+mapaMaxX)/2,centroMapaY=(mapaMinY+mapaMaxY)/2
 const verde='#60efc9', fundo='rgba(7,22,36,.9)'
 function caixa(x,y,w,h){
  ctx.fillStyle=fundo;ctx.beginPath();ctx.roundRect(x,y,w,h,14);ctx.fill()
@@ -157,15 +229,28 @@ const falas=[
  ['E o que ele pediu?'],
  ['Ele pediu um BigMac e umas batatinha.','E eu dei até uma cuspida de presente!'],
  ['Pô, mas o cara pediu sem molho!'],
- ['Então não sacode a sacola, Margull!']
+ ['É, mas eu não pude me conter!']
+]
+const convite=[
+ ["Você sai às quatro, né?", "Bora pro Cine Arte mais tarde?"],
+ ["Saio às quatro. Mas e aí, qual é o filme", "que tá passando lá?"],
+ ["Dependendo do que for, topo até se eu tiver", "que contar moeda pra pagar a meia."],
+ ["Ih, nem vi direito... mas acho que tá passando", "Mocambinho, o Filme."],
+ ["Mocambinho? Sério isso? Que ótima desculpa", "pra gente não olhar pra tela. Fechado."],
+ ["Às 16h20 na praça — mas antes a gente fuma", "um baseado pra entrar no clima."],
+ ["Se depender de mim, a gente nem lembra", "que o filme começou."]
 ]
 const vozesMac=[]
 let vozMac,indiceMac=-1,tempoMac=0
-function carregarFalas(){
+async function carregarFalas(inicio){
  const contexto=audio
- falas.forEach((_,i)=>fetch('dados/mac-'+i+'.wav').then(r=>r.arrayBuffer())
-  .then(bytes=>contexto.decodeAudioData(bytes)).then(buffer=>{if(audio===contexto)vozesMac[i]=buffer})
-  .catch(()=>console.warn('Fala indisponível',i)))
+ for(let i=inicio;i<inicio+5&&contexto===audio;i++){
+  try{
+   const resposta=await fetch('dados/mac-'+i+'.wav?v=10')
+   const buffer=await contexto.decodeAudioData(await resposta.arrayBuffer())
+   if(audio===contexto)vozesMac[i]=buffer
+  }catch{console.warn('Fala indisponível',i)}
+ }
 }
 function sincronizarFala(i,t){
  if(vozMac&&(i!==indiceMac||Math.abs(audio.currentTime-tempoMac-t)>.25)){
@@ -177,18 +262,20 @@ function sincronizarFala(i,t){
   vozMac=audio.createBufferSource();vozMac.buffer=b;vozMac.connect(audio.destination);vozMac.start(0,t)
  }
 }
-function legenda(i){
+function legenda(fala,tipo,i){
+ const texto=tipo===1?convite:falas
+ const margull=tipo===1?fala%2===0:fala%2===1
  caixa(219,538,842,148)
- rotulo(i%2?'MARGULL':'ATENDENTE  •  MACLIXO',249,574,17,i%2?verde:'#ffce52')
+ rotulo(margull?'MARGULL':'ATENDENTE  •  MACLIXO',249,574,17,margull?verde:'#ffce52')
  rotulo('Espaço ou toque para pular',1030,574,15,'white','right')
- falas[i].forEach((txt,j)=>rotulo(txt,640,falas[i].length===1?634:617+j*35,24,'white','center'))
+ texto[i].forEach((txt,j)=>rotulo(txt,640,texto[i].length===1?634:617+j*35,24,'white','center'))
 }
 function retangulo(x,y,w,h,r,cor){
  ctx.fillStyle=cor;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()
 }
 function app(x,y,v){
  const [topo,ativo,retirado,total,tx,ty]=v.slice(26,32).map(Number)
- const mac=!total&&(!ativo||!retirado),dist=Math.hypot(tx-x,ty-y),k=Math.min(1.65,145/Math.max(1,dist))
+ const mac=total<=1&&(!ativo||!retirado),dist=Math.hypot(tx-x,ty-y),k=Math.min(1.65,145/Math.max(1,dist))
  const vermelho='#e41439',escuro='#181923',cinza='#646576'
  ctx.save();ctx.translate(948,topo)
  ctx.shadowBlur=18;ctx.shadowColor='#0009'
@@ -205,7 +292,7 @@ function app(x,y,v){
  const ox=152-(tx-x)*k/2,oy=212-(ty-y)*k/2
  ctx.save();ctx.beginPath();ctx.rect(10,112,284,207);ctx.clip()
  ctx.fillStyle='#344c58';ctx.fillRect(10,112,284,207)
- if(mapa.naturalWidth)ctx.drawImage(mapa,ox-x*k,oy-y*k,mapa.width*2*k,mapa.height*2*k)
+ miniMapa(ox-x*k,oy-y*k,k,152,215,143,105)
  ctx.setLineDash([5,4]);ctx.strokeStyle=vermelho;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(304-ox,424-oy);ctx.stroke()
  ponto(304-ox,424-oy,13,vermelho);ponto(304-ox,424-oy,5,'white')
  ponto(ox,oy,11,'white');ponto(ox,oy,8,'#216bff')
@@ -215,7 +302,7 @@ function app(x,y,v){
  rotulo('#'+(1001+total),275,349,14,cinza,'right')
  rotulo(mac?'MacLixo':ativo&&retirado?'Até o cliente':'Até a retirada',29,383,20,escuro)
  rotulo(Math.ceil(dist)+' m',275,382,17,escuro,'right')
- rotulo(mac?'Othon Feliciano × Av. Anna Costa':ativo?'Siga o marcador vermelho':'Aceite para iniciar a retirada',29,409,14,cinza)
+ rotulo(mac?'Othon Feliciano × Av. Anna Costa':ativo&&retirado?'Entregue a pé ao cliente':ativo?'Siga o marcador vermelho':'Aceite para iniciar a retirada',29,409,14,cinza)
  retangulo(29,432,246,1,0,'#e4dde1');ponto(40,468,10,'#13835f');rotulo('✓',40,473,13,'white','center')
  rotulo('Entregas concluídas',59,473,15,escuro);rotulo(total,270,474,19,escuro,'right')
  retangulo(24,515,256,54,17,vermelho)
@@ -226,61 +313,122 @@ function app(x,y,v){
 let telefone=false,cena=false,pausado=false,arma=false,sens=50
 try{sens=Number(localStorage.getItem('santos-sens'))||50}catch{}
 
+let marcando=false
 let emMapa=false
 function painel(dados){
  const [info,bairro,rua,msg,...outros]=dados.split('\n')
  const v=info.split(' ')
  const [x,y,a,speed,car,hp,score,goal,time,dist,map,pause,hide,gun,mun,mute,shot,hit,reload,bx,by]=v.map(Number)
  posicaoJogador={x,y}
+ carregarEntorno(x,y)
  const [bike,servico,fone,topo,ativo,retirado,total,tx,ty,fala,offset,balcao]=v.slice(23,35).map(Number)
  const bus=v[35],porta=+v[36],linha=v[37],pertoBike=+v[38],ocupado=+v[39],online=+v[42],carona=+(v[43]||-1),caronaPerto=+(v[44]||-1)
- emMapa=!!map;telefone=!!fone;cena=fala>=0;pausado=!!pause;arma=!!gun
+ const cenaTipo=Number(v[45]||0)
+ if(audio&&servico&&ativo&&!retirado&&Math.hypot(x-tx,y-ty)<140){
+  const inicio=total===1?5:0
+  if(vozesMac[inicio]===undefined){vozesMac[inicio]=null;carregarFalas(inicio)}
+ }
+ const [marcar,mxObjeto,myObjeto,mzObjeto,rumo]=v.slice(46,51).map(Number)
+ if(marcando!==!!marcar){
+  marcando=!!marcar
+  for(const b of document.querySelectorAll('.atalhos [data-key]')){
+   const k=b.dataset.key
+   if(k==='k')b.textContent=marcando?'Voltar':'Marcar'
+   else if(k!=='c')b.hidden=marcando?!['q','e'].includes(k):['q','e'].includes(k)
+  }
+ }
+ const entregando=Number(v[52])>0
+ emMapa=!!map;telefone=!!fone;cena=fala>=0||entregando;pausado=!!pause;arma=!!gun
  // Dirigir e apertar teclas de movimento não deve soltar a captura do mouse.
- if((telefone||emMapa||cena||pause)&&document.pointerLockElement===canvas)document.exitPointerLock()
- el('toque').hidden=telefone||emMapa||cena||!!pause
- el('mobile-enter').textContent=carona>=0?'Sair':caronaPerto>=0?'Carona':bike?'Descer':car?'Sair':'Entrar'
- el('mobile-run').hidden=!!(car||bike||bus!=='-'||carona>=0)
- el('mobile-gas').hidden=!(car||bike)
- el('mobile-brake').hidden=!(car||bike)
- el('mobile-action').textContent=arma?'Atirar':car||bike?'Freio':'Pular'
- el('voltar').hidden=!(emMapa||pause)
- sincronizarFala(mute||pause?-1:fala,offset)
- efeitos(car&&!mute&&!pause&&!map&&hp?42+Math.abs(speed)*3.6:0,shot)
+ if((marcando||telefone||emMapa||cena||pause)&&document.pointerLockElement===canvas)document.exitPointerLock()
+ const mobile=toque.matches,menu=telefone||emMapa||cena||!!pause
+ const veiculo=!marcando&&!!(car||bike),passageiro=carona>=0||bus!=='-'
+ const modo=menu?'menu':marcando?'marcar':passageiro?'passageiro':car?'carro':bike?'bike':'pe'
+ if(modo!==modoAtual){soltarToques();modoAtual=modo}
+ el('hud').classList.toggle('menu',menu)
+ el('toque').hidden=menu
+ el('toque').classList.toggle('veiculo',veiculo)
+ el('direcao').hidden=el('pedais').hidden=!veiculo
+ el('joystick').hidden=veiculo||passageiro
+ el('mobile-brake').ariaLabel=bike?'Frear':'Frear e dar ré'
+ el('mobile-enter').textContent=marcando?'Copiar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':pertoBike?'Montar':'Entrar'
+ el('mobile-run').hidden=!marcando&&!!(car||passageiro)
+ el('mobile-run').textContent=marcando?'Preciso':bike?'Sprint':'Correr'
+ el('mobile-action').hidden=marcando||!!bike||passageiro
+ el('mobile-action').textContent=arma?'Atirar':car?'Freio':'Pular'
+ el('agachar').hidden=el('equipar').hidden=modo!=='pe'
+ el('equipar').dataset.key=String((gun+1)%3)
+ el('equipar').textContent=['Arma','Trocar','Guardar'][gun]
+ el('recarregar').hidden=!arma||modo!=='pe'
+ for(const k of ['Tab','l'])document.querySelector('[data-key="'+k+'"]').hidden=marcando||!servico
+ el('voltar').hidden=!(emMapa||pause||telefone)
+ if(emMapa&&!regiao.src)regiao.src='dados/regiao.png'
+ sincronizarFala(mute||pause||fala<0?-1:fala+cenaTipo*falas.length,offset)
+ const status=veiculo?Math.round(Math.abs(speed)*3.6)+' km/h':arma?(reload?'Recarregando':mun+' tiros'):bus!=='-'?'Linha '+bus:''
+ const tarefa=servico&&ativo?(retirado?'Entrega':'Retirada')+' · '+Math.ceil(Math.hypot(tx-x,ty-y))+' m':''
+ el('estado').textContent=marcando?'':[status,tarefa,online?'Vida '+hp:''].filter(Boolean).join('\n')
+ efeitos(!marcando&&car&&!mute&&!pause&&!map&&hp?42+Math.abs(speed)*3.6:0,shot)
  ctx.clearRect(0,0,1280,720)
- if(cena&&!pause){legenda(fala);return}
+ if(marcando){
+  caixa(331,24,618,81)
+  rotulo('POSIÇÃO DO OBJETO',640,54,14,verde,'center')
+  rotulo('X '+mxObjeto.toFixed(2)+'   Y '+myObjeto.toFixed(2)+'   Z '+mzObjeto.toFixed(2)+' m    •    Frente '+rumo.toFixed(1)+'°',640,84,18,'white','center')
+  if(!matchMedia('(pointer:coarse)').matches){
+   caixa(243,606,794,90)
+   rotulo('WASD   Mover      Q / E   Girar      Shift   Ajuste fino      C   Vista',640,639,17,'white','center')
+   rotulo('Enter   Copiar ponto          K   Voltar ao jogo',640,674,17,verde,'center')
+  }
+  return
+ }
+ if(entregando&&!pause){
+  caixa(432,589,416,60);rotulo('CLIENTE   •   Valeu, Margull!',640,628,21,verde,'center');return
+ }
+ if(cena&&!pause){legenda(fala,cenaTipo,Number(v[53]));return}
  if(hide&&!pause&&!map&&!telefone&&hp)return
 
- if(map){ctx.fillStyle=fundo;ctx.fillRect(0,0,1280,720);caixa(427,20,426,680)}
- const mx=map?640:132,my=map?360:578,k=map ? .079 : .57
- const ox=mx-(map?2450:x)*k,oy=my-(map?4050:y)*k
- ctx.save();ctx.beginPath()
- if(map)ctx.rect(443,40,394,640)
+ if(map&&!regiao.naturalWidth){rotulo('Carregando mapa…',640,360,25,verde,'center');return}
+ if(map&&regiao.naturalWidth)ctx.drawImage(regiao,0,0)
+ const mx=map?780:132,my=map?360:578,k=map ? .0375 : .57
+ const ox=mx-(map?centroMapaX:x)*k,oy=my-(map?centroMapaY:y)*k
+ ctx.save()
+ if(mobile&&!map){
+  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(w*.11,h*.15,64)
+  ctx.scale(1280/w,720/h);ctx.translate(r+14,r+(w/h<1.5?54:10));ctx.scale(r/100,r/100);ctx.translate(-mx,-my)
+ }
+ ctx.beginPath()
+ if(map)ctx.rect(300,43,960,634)
  else ctx.arc(mx,my,100,0,2*Math.PI)
- ctx.clip();ctx.fillStyle='#18445a';ctx.fillRect(0,0,1280,720)
- if(mapa.naturalWidth)ctx.drawImage(mapa,ox,oy,mapa.width*2*k,mapa.height*2*k)
+ ctx.clip()
+ if(map)desenharLinha(v[21]+'/'+v[22],ox,oy,k)
+ else {
+  ctx.fillStyle='#18445a';ctx.fillRect(0,0,1280,720)
+  miniMapa(ox,oy,k,mx,my,110,110)
+ }
  if(ativo&&servico){
   const f=map?1:Math.min(1,90/Math.max(1,k*Math.hypot(tx-x,ty-y)))
   const px=ox+(x+(tx-x)*f)*k,py=oy+(y+(ty-y)*f)*k
   ponto(px,py,10,'white');ponto(px,py,7,'#ee1439')
  }
+ if(map)ponto(ox+bx*k,oy+by*k,8,'#0c1826')
  ponto(ox+bx*k,oy+by*k,6,'#ffb240')
  ctx.translate(ox+x*k,oy+y*k);ctx.rotate(a)
  ctx.fillStyle=verde;ctx.strokeStyle='#10253c';ctx.lineWidth=3;ctx.beginPath()
  ctx.moveTo(15,0);ctx.lineTo(-10,-10);ctx.lineTo(-6,0);ctx.lineTo(-10,10);ctx.closePath();ctx.fill();ctx.stroke()
  ctx.restore()
  if(map){
-  rotulo('Mapa de Santos',40,70,30,verde);rotulo('Toque em uma rua para ir até lá.',40,110)
-  rotulo('Ônibus '+v[21]+(Number(v[22])?' · volta':' · ida'),40,178,22,'#ffc157')
-  rotulo('B troca a linha · N inverte o sentido',40,214);rotulo('V vai ao ponto · M fecha o mapa',40,248)
+  caixa(800,644,450,27);rotulo('© colaboradores do OpenStreetMap • Google Open Buildings V3',1025,663,13,'white','center')
+  rotulo('Linha '+v[21],30,424,21,'#ffbd50')
+  rotulo(Number(v[22])?'Volta':'Ida',218,424,16,'white','center')
   return
  }
+ if(!mobile){
  caixa(25,22,400,78);rotulo(bairro+'   /   SANTOS',44,52,16,verde);rotulo(rua,44,81,18)
  if(online){caixa(477,22,326,68);rotulo('Vida  '+hp+'     •     Eliminações  '+score,640,64,18,verde,'center')}
  if(!telefone){
   caixa(923,22,331,78)
   if(servico){
    rotulo('Tab   iFuck   •   Entregas '+total,945,52,16,verde)
-   const etapa=!total&&!retirado?'MacLixo':retirado?'Entregar':'Retirar'
+   const etapa=total<=1&&!retirado?'MacLixo':retirado?'Entregar':'Retirar'
    rotulo(ativo?'L   '+etapa+'   •   '+Math.ceil(Math.hypot(tx-x,ty-y))+' m':'L   Aceitar pedido',945,80)
   }else{
    rotulo('CIRCUITO DA ORLA     '+goal+'/8',945,52,16,verde)
@@ -291,8 +439,11 @@ function painel(dados){
   rotulo(car||bike?Math.round(Math.abs(speed)*3.6)+' km/h':bus!=='-'?(porta?'Portas abertas':+v[41]?'Parada solicitada':'Em viagem'):gun?(reload?'Recarregando':mun+' tiros'):'Enter   Interagir',1146,654,18,'white','center')
  }
  let dica=balcao?(bike?'Enter   Descer da bicicleta':'L   Receber o pacote da atendente'):bus!=='-'?(porta?'Enter   Desembarcar':'Enter   Pedir parada'):bike?'W   Pedalar    Shift   Acelerar    Espaço   Frear    Enter   Descer':car?'WASD   Dirigir     Espaço   Frear     Enter   Sair':linha!=='-'?'Enter   Embarcar na linha '+linha:pertoBike?'Enter   Pedalar':ocupado?'Enter   Tomar carro':'WASD   Andar     Shift   Correr     Enter   Interagir'
- if(gun)dica='Clique ou Espaço   Atirar      X   Recarregar      0   Guardar'
+ if(servico&&ativo&&retirado&&Math.hypot(tx-x,ty-y)<5)
+  dica=bike?'Enter   Descer da bicicleta':Math.hypot(tx-x,ty-y)>2?'Aproxime-se do cliente':'L   Entregar o pacote ao cliente'
+ else if(gun)dica='Clique ou Espaço   Atirar      X   Recarregar      0   Guardar'
  caixa(310,640,618,44);rotulo(dica,619,668,16,'white','center')
+ }
  if(topo<735&&servico)app(x,y,v)
 
  for(const linha of outros)if(linha){
@@ -314,7 +465,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=10'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
@@ -324,7 +475,10 @@ function passo(tempo){
  const dt=Math.min(.1,(tempo-anterior)/1000);anterior=tempo
  const w=canvas.clientWidth||960
  const alvo=Math.min(1600,Math.max(640,Math.round(w* Math.min(devicePixelRatio,1.5)/16)*16))
- if(canvas.width!==alvo){canvas.width=alvo;canvas.height=alvo*9/16}
+ const altura=toque.matches?Math.round(alvo*(canvas.clientHeight||540)/w):alvo*9/16
+ const escala=Math.min(1,1600/altura)
+ const larguraFinal=Math.round(alvo*escala),alturaFinal=Math.round(altura*escala)
+ if(canvas.width!==larguraFinal||canvas.height!==alturaFinal){canvas.width=larguraFinal;canvas.height=alturaFinal}
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
  painel(dados)
  const saida=jogo.UTF8ToString(jogo._enviar())
@@ -346,7 +500,7 @@ function exibir(solo){
 function finalizar(motivo){
  el('cancelar').hidden=true
  el('carga').hidden=true
- rodando=false;cancelAnimationFrame(animacao);sincronizarFala(-1,0);vozesMac.length=0
+ soltarToques();rodando=false;cancelAnimationFrame(animacao);sincronizarFala(-1,0);vozesMac.length=0
  if(document.pointerLockElement===canvas)document.exitPointerLock()
  rede?.fechar();rede=null;ws=null;desligar();for(const n of pares.keys())limparPar(n)
  participantes=[];ativos=[];audio?.close();audio=worklet=null
@@ -358,7 +512,7 @@ function finalizar(motivo){
 function ativarSom(){
  if(!audio){
  try{
-  audio=new AudioContext();carregarFalas()
+  audio=new AudioContext()
   motor=audio.createOscillator();motor.type='triangle';volume=audio.createGain();volume.gain.value=0
   motor.connect(volume).connect(audio.destination);motor.start()
  }catch{audio=null}
@@ -418,8 +572,19 @@ el('sair').onclick=()=>{
 }
 el('tela').onclick=()=>document.fullscreenElement?document.exitFullscreen():el('sala').requestFullscreen?.()
 const codigos={Tab:9,Control:17,Enter:13,Shift:16,Escape:27,Space:32,ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100}
+async function copiarPonto(){
+ const texto=jogo.UTF8ToString(jogo._coordenadas())
+ if(!texto)return
+ try{
+  await navigator.clipboard.writeText(texto)
+  aviso('Coordenadas copiadas')
+ }catch{
+  prompt('Copie as coordenadas do objeto',texto)
+ }
+}
 function tecla(k,on){
  if(!rodando||on===pressionadas.has(k))return
+ if(on&&k==='Enter'&&marcando){copiarPonto();return}
  if(on)pressionadas.add(k);else pressionadas.delete(k)
  jogo._tecla(codigos[k]??k.charCodeAt(0),Number(on))
 }
@@ -440,7 +605,7 @@ function teclado(e){
 }
 window.addEventListener('keydown',teclado)
 window.addEventListener('keyup',teclado)
-window.addEventListener('blur',()=>{for(const k of pressionadas)tecla(k,false)})
+window.addEventListener('blur',()=>{soltarToques();for(const k of pressionadas)tecla(k,false)})
 window.addEventListener('pagehide',()=>{desligar();rede?.fechar();ws?.close()})
 canvas.oncontextmenu=e=>e.preventDefault()
 const arrastos=new Map()
@@ -448,25 +613,29 @@ function pulsar(k){tecla(k,true);tecla(k,false)}
 el('voltar').onclick=()=>pulsar('Escape')
 canvas.onpointerdown=e=>{
  if(!rodando)return
- const r=canvas.getBoundingClientRect()
+ const r=el('hud').getBoundingClientRect()
+ if(marcando)return
  if(pausado)return pulsar('Escape')
  if(cena)return pulsar('Space')
  if(emMapa||telefone)return jogo._apontar((e.clientX-r.left)*1280/r.width,(e.clientY-r.top)*720/r.height)
  if(e.pointerType==='touch'){
-  if(e.clientX>innerWidth*.43){arrastos.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)}
+  if(!arrastos.size){arrastos.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)}
   return
  }
  if(e.button===0&&document.pointerLockElement!==canvas){
   canvas.requestPointerLock?.()?.catch(()=>aviso('Arraste com o botão direito para olhar'))
  }else if(e.button===0&&arma)tecla('Space',true)
 }
-canvas.onpointerup=e=>{arrastos.delete(e.pointerId);if(e.button===0)tecla('Space',false)}
-canvas.onlostpointercapture=e=>arrastos.delete(e.pointerId)
+canvas.onpointerup=e=>{if(arrastos.delete(e.pointerId))jogo._orbitar(0);if(e.pointerType!=='touch'&&e.button===0)tecla('Space',false)}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{
+ if(arrastos.delete(e.pointerId))jogo._orbitar(0)
+}
 canvas.onpointermove=e=>{
  if(!rodando||emMapa||telefone||pausado||cena)return
  const ant=arrastos.get(e.pointerId)
  if(ant){
-  jogo._mirar((e.clientX-ant[0])*3,(e.clientY-ant[1])*3)
+  if(['carro','passageiro'].includes(modoAtual)){if(e.clientX!==ant[0])jogo._orbitar(e.clientX-ant[0])}
+  else jogo._mirar((e.clientX-ant[0])*3,(e.clientY-ant[1])*3)
   arrastos.set(e.pointerId,[e.clientX,e.clientY])
  }else if(document.pointerLockElement===canvas||(e.buttons&2))jogo._mirar(e.movementX,e.movementY)
 }
@@ -480,23 +649,46 @@ function moverStick(e){
  const dir={w:y<-.25,s:y>.25,a:x<-.25,d:x>.25}
  for(const [k,on] of Object.entries(dir))tecla(k,on&&Math.abs(k==='w'||k==='s'?y:x)>.25)
 }
-stick.onpointerdown=e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);sticks.set(e.pointerId,true);moverStick(e)}
+stick.onpointerdown=e=>{e.preventDefault();if(sticks.size)return;stick.setPointerCapture(e.pointerId);sticks.set(e.pointerId,true);moverStick(e)}
 stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
-stick.onpointerup=liberarStick;stick.onlostpointercapture=liberarStick
+stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
 el('novidades').hidden=false
- try{if(!localStorage.getItem('santos-novidades-06')){el('changelog').showModal();localStorage.setItem('santos-novidades-06','1')}}catch{}
+ try{if(!localStorage.getItem('santos-novidades-10')){el('changelog').showModal();localStorage.setItem('santos-novidades-10','1')}}catch{}
 el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
+let modoAtual=''
+const botoes=new Map()
+function soltarBotao({pointerId}){
+ const b=botoes.get(pointerId)
+ if(!b)return
+ botoes.delete(pointerId)
+ b.el.classList.remove('pressionado')
+ tecla(b.key,false)
+}
+function soltarToques(){
+ for(const pointerId of botoes.keys())soltarBotao({pointerId})
+ for(const pointerId of sticks.keys())liberarStick({pointerId})
+ if(arrastos.size)jogo._orbitar(0)
+ arrastos.clear()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)soltarToques()})
 for(const b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);tecla(b.dataset.key,true)}
- b.onlostpointercapture=()=>tecla(b.dataset.key,false)
+ b.onpointerdown=e=>{
+  e.preventDefault()
+  if(b.classList.contains('pressionado'))return
+  b.setPointerCapture(e.pointerId)
+  b.classList.add('pressionado')
+  botoes.set(e.pointerId,{el:b,key:b.dataset.key})
+  tecla(b.dataset.key,true)
+ }
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=soltarBotao
 }
 
 // Inicia a exploração local sem abrir conexão com a sala ou pedir microfone.
-const convite=new URLSearchParams(location.hash.slice(1)).get('sala')
-if(codigoValido.test(convite)){
- el('pin').value=convite
+const codigoConvite=new URLSearchParams(location.hash.slice(1)).get('sala')
+if(codigoValido.test(codigoConvite)){
+ el('pin').value=codigoConvite
  finalizar('Convite recebido. Escolha seu apelido para entrar.')
  history.replaceState(null,'',location.pathname+location.search)
 }else entrar(true)
