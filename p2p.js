@@ -9,7 +9,7 @@ async function abrirP2P(criar,codigo){
  let servidor,adicionar,comando
  if(criar){
   codigo=eu.slice(0,8)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('')
-  servidor=await Santos3D({canvas,locateFile:nome=>nome+'?v=10'})
+  servidor=await Santos3D({canvas,locateFile:nome=>nome+'?v=11'})
   servidor._abrirSala()
   adicionar=servidor.cwrap('adicionar','number',['string','number'])
   comando=servidor.cwrap('comando','number',['number','string'])

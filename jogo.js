@@ -5,6 +5,8 @@ let ws,audio,motor,volume,voz,stream,fonte,worklet,ouvindo=true,carregando=false
 const fila=new Map(), pressionadas=new Set()
 function enviar(msg){if(ws?.readyState===1)ws.send(msg)}
 let relogio
+const medirDesempenho=new URLSearchParams(location.search).has('desempenho')
+let inicioMedicao=0,quadrosMedidos=0
 function aviso(texto){
  el('aviso').textContent=texto
  clearTimeout(relogio)
@@ -246,7 +248,7 @@ async function carregarFalas(inicio){
  const contexto=audio
  for(let i=inicio;i<inicio+5&&contexto===audio;i++){
   try{
-   const resposta=await fetch('dados/mac-'+i+'.wav?v=10')
+   const resposta=await fetch('dados/mac-'+i+'.wav?v=11')
    const buffer=await contexto.decodeAudioData(await resposta.arrayBuffer())
    if(audio===contexto)vozesMac[i]=buffer
   }catch{console.warn('Fala indisponível',i)}
@@ -465,7 +467,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=10'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=11'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
@@ -481,6 +483,15 @@ function passo(tempo){
  if(canvas.width!==larguraFinal||canvas.height!==alturaFinal){canvas.width=larguraFinal;canvas.height=alturaFinal}
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
  painel(dados)
+ if(medirDesempenho){
+  if(!inicioMedicao)inicioMedicao=tempo
+  else if(++quadrosMedidos && tempo-inicioMedicao>=1000){
+   const fps=1000*quadrosMedidos/(tempo-inicioMedicao)
+   console.info('Santos3D',fps.toFixed(1),'FPS',jogo._triangulosQuadro(),'triângulos no quadro',jogo.HEAPU8.byteLength/1048576,'MiB de memória linear WASM')
+   inicioMedicao=tempo
+   quadrosMedidos=0
+  }
+ }
  const saida=jogo.UTF8ToString(jogo._enviar())
  if(saida&&rede)rede.enviar(saida)
  else if(saida&&ws?.bufferedAmount<16384)enviar(saida)
@@ -654,7 +665,7 @@ stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
 el('novidades').hidden=false
- try{if(!localStorage.getItem('santos-novidades-10')){el('changelog').showModal();localStorage.setItem('santos-novidades-10','1')}}catch{}
+ try{if(!localStorage.getItem('santos-novidades-11')){el('changelog').showModal();localStorage.setItem('santos-novidades-11','1')}}catch{}
 el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
 let modoAtual=''

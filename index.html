@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>gta Santos v.10</title>
-<link rel="stylesheet" href="estilo.css?v=10">
+<title>gta Santos v.11</title>
+<link rel="stylesheet" href="estilo.css?v=11">
 <body>
-<div id="carga" role="status"><div class="marca">gta Santos <b>v.10</b></div><p>Carregando a cidade…</p></div>
+<div id="carga" role="status"><div class="marca">gta Santos <b>v.11</b></div><p>Carregando a cidade…</p></div>
 <main id="inicio" hidden>
  <form id="entrar">
-  <div class="marca">gta Santos <b>v.10</b></div>
+  <div class="marca">gta Santos <b>v.11</b></div>
   <p>Explore a cidade com até 8 jogadores.</p>
   <label>Apelido<input id="nome" required maxlength="14" pattern="[A-Za-z0-9_\-]{1,14}" placeholder="Seu nome no jogo" autocomplete="nickname"></label>
   <label>Aparência<select id="aparencia"><option value="0">Vermelho</option><option value="1">Azul</option><option value="2">Amarelo</option><option value="3">Verde</option><option value="4">Roxo</option><option value="5">Laranja</option><option value="6">Azul escuro</option><option value="7">Areia</option></select></label>
@@ -21,10 +21,10 @@
  </form>
 </main>
 <main id="sala" hidden>
- <header><strong>gta Santos <b>v.10</b></strong><span id="online"></span>
+ <header><strong>gta Santos <b>v.11</b></strong><span id="online"></span>
  <button id="convite" hidden></button><button id="voz">Ativar voz</button><button id="ouvir">Silenciar vozes</button><button id="tela">Tela cheia</button><button id="sair">Multiplayer</button></header>
  <div id="vista">
-  <canvas width="1280" height="720" id="jogo" aria-label="gta Santos v.10"></canvas>
+  <canvas width="1280" height="720" id="jogo" aria-label="gta Santos v.11"></canvas>
   <canvas id="hud" width="1280" height="720" aria-hidden="true"></canvas>
   <div id="aviso" role="status"></div>
   <button id="voltar" hidden>Voltar</button>
@@ -51,9 +51,18 @@
   </div>
  </div>
  <footer><span id="nomes"></span><details><summary>Controles</summary>
- Tab abre o iFuck · L aceita, retira e entrega · WASD ou setas movimentam · Clique na cena para capturar o mouse ou arraste com o botão direito · + e − ajustam a sensibilidade · Espaço freia, pula ou dispara · Enter monta, desmonta ou embarca · Shift corre · C muda a câmera · M abre o mapa · K marca objetos em 3D · I vai à Independência · G vai ao Gonzaga · O vai ao Cine Arte Posto 4 · V alterna o som · 1 e 2 equipam armas · 0 guarda · X recarrega · Esc pausa</details></footer>
+ Tab abre o iFuck · L aceita, retira e entrega · WASD ou setas movimentam · Clique na cena para capturar o mouse ou arraste com o botão direito · + e − ajustam a sensibilidade · Espaço freia, pula ou dispara · Enter monta, desmonta ou embarca · Shift corre · C muda a câmera · M abre o mapa · K marca objetos em 3D · I vai à Independência · G vai ao Gonzaga · O vai ao Cine Arte Posto 4 · Y vai ao Museu de Pesca · Z percorre os marcos da cidade · V alterna o som · 1 e 2 equipam armas · 0 guarda · X recarrega · Esc pausa</details></footer>
 </main>
-<dialog id="changelog"><form method="dialog"><button class="close">Fechar</button><h2>Novidades</h2><p>Versão 10</p><ul><li>Terreno e minimapa carregados por região durante o percurso.</li><li>Atropelamentos com impulso, queda e efeitos de sangue conforme a velocidade.</li><li>Jogo na largura toda do celular. Use as setas à esquerda para virar e à direita para acelerar ou frear. No carro, segure ↓ para dar ré.</li></ul><p>Versão 09</p><ul><li>Novas construções em Santos, São Vicente e arredores, com alturas estimadas.</li><li>Contornos adaptados do <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings V3</a> e de © colaboradores do OpenStreetMap (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>).</li></ul><p>Versão 06</p><ul><li>Terreno vetorial com ruas, calçadas, ciclovias, praias e áreas verdes do OpenStreetMap.</li><li>Menos dados para baixar e desenho mais leve do terreno.</li></ul><p>Versão 05</p><ul><li>Ciclovias vetoriais e ciclistas que usam as rotas mapeadas.</li><li>Novas áreas da cidade e melhorias no cenário.</li></ul><p>Versão 04</p><ul><li>Mira em cruz com confirmação de acerto em vermelho.</li><li>Pedestres resistem a tiros no corpo. Um tiro na cabeça derruba de imediato. Há sangue e decapitação ocasional.</li><li>Atropelamentos de pedestres também funcionam nas salas online.</li><li>Movimento mais suave para pedestres, carros e ônibus em salas online.</li><li>Voz por proximidade com indicador de distância.</li><li>Carona para um passageiro no carro de outro jogador.</li><li>Controles de toque com joystick, câmera por arraste e botões contextuais.</li></ul></form></dialog>
+<dialog id="changelog"><form method="dialog"><button class="close">Fechar</button><h2>Novidades</h2><p><b>Versão 11</b></p>
+<ul>
+ <li>Carros com mais aderência e oito perfis de direção. As máximas variam de 136 a 194 km/h. O compacto azul e o esportivo amarelo fazem curvas mais fechadas.</li>
+ <li>As calçadas da orla ganharam um mosaico de pedras claras e avermelhadas, com o desenho em escala maior.</li>
+ <li>Explore o jardim do Museu de Pesca e caminhe até a ponta do Deck do Pescador, do outro lado da avenida.</li>
+ <li>A Fonte do Sapo ganhou jatos animados, quatro sapos e peixes entrelaçados.</li>
+ <li>Visite a estátua de Iemanjá, o Aquário, a Catedral, a obra de Tomie Ohtake no Novo Quebra-Mar e o mirante da Ilha Porchat.</li>
+ <li>No teclado, use <b>Z</b> para percorrer os marcos, <b>Y</b> para ir ao Museu de Pesca e <b>O</b> para visitar o Cine Arte.</li>
+</ul>
+<p>Versão 10</p><ul><li>Terreno e minimapa carregados por região durante o percurso.</li><li>Atropelamentos com impulso, queda e efeitos de sangue conforme a velocidade.</li><li>Jogo na largura toda do celular. Use as setas à esquerda para virar e à direita para acelerar ou frear. No carro, segure ↓ para dar ré.</li></ul><p>Versão 09</p><ul><li>Novas construções em Santos, São Vicente e arredores, com alturas estimadas.</li><li>Contornos adaptados do <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings V3</a> e de © colaboradores do OpenStreetMap (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>).</li></ul><p>Versão 06</p><ul><li>Terreno vetorial com ruas, calçadas, ciclovias, praias e áreas verdes do OpenStreetMap.</li><li>Menos dados para baixar e desenho mais leve do terreno.</li></ul><p>Versão 05</p><ul><li>Ciclovias vetoriais e ciclistas que usam as rotas mapeadas.</li><li>Novas áreas da cidade e melhorias no cenário.</li></ul><p>Versão 04</p><ul><li>Mira em cruz com confirmação de acerto em vermelho.</li><li>Pedestres resistem a tiros no corpo. Um tiro na cabeça derruba de imediato. Há sangue e decapitação ocasional.</li><li>Atropelamentos de pedestres também funcionam nas salas online.</li><li>Movimento mais suave para pedestres, carros e ônibus em salas online.</li><li>Voz por proximidade com indicador de distância.</li><li>Carona para um passageiro no carro de outro jogador.</li><li>Controles de toque com joystick, câmera por arraste e botões contextuais.</li></ul></form></dialog>
 <button id="novidades" hidden>Novidades</button>
-<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=10"></script><script src="p2p.js?v=10"></script><script src="jogo.js?v=10"></script>
+<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=11"></script><script src="p2p.js?v=11"></script><script src="jogo.js?v=11"></script>
 </body></html>
