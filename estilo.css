@@ -25,9 +25,6 @@ header strong{font-size:21px}
 canvas{display:block;max-height:calc(100dvh - 110px);max-width:100%;width:min(100%, (100dvh - 110px)*16/9);height:auto;touch-action:none}
 #aviso{position:absolute;top:17%;padding:8px 16px;background:#061a26ed;border-radius:12px;pointer-events:none}
 #aviso:empty{display:none}
-#novidades{position:fixed;right:14px;bottom:14px;z-index:8}
-#changelog{max-width:min(480px,92vw);background:#071925;color:#f6fbfc;border:1px solid #65ebca;border-radius:16px}
-#changelog form{width:auto;box-shadow:none}.close{float:right}
 @media(max-width:760px),(max-height:490px){header strong,footer{display:none}header{gap:4px;font-size:12px}button{padding:8px}canvas{max-height:calc(100dvh - 68px);width:min(100%, (100dvh - 68px)*16/9)}}
 #solo{margin-top:10px;width:100%}
 #vista canvas{grid-area:1/1}
@@ -55,7 +52,7 @@ select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid
  #sala{height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
  #sala header{font-size:12px;padding:env(safe-area-inset-top) max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));gap:5px;flex-wrap:nowrap;overflow:auto;white-space:nowrap}
  #sala header button{padding:8px;border-radius:6px}
- #sala header strong,footer,#sala:not([hidden])~#novidades{display:none}
+ #sala header strong,footer{display:none}
  #vista{min-height:0;container-type:size}
  #sala #vista canvas{position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none}
  #sala #vista #hud.menu{width:min(100%,177.7778cqh);height:auto;aspect-ratio:16/9;margin:auto}
@@ -92,24 +89,13 @@ select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid
  #recarregar{--x:2;--row:1}
  .veiculo #mobile-enter{--x:1;--row:1}
  .veiculo #mobile-action,.veiculo #mobile-run{--x:1;--row:0}
- .atalhos{position:absolute;top:3%;right:var(--r);gap:5px}
- #toque .atalhos button{width:auto;height:clamp(34px,10cqh,44px);border-radius:12px;padding:0 10px;font-size:12px}
- #estado{position:absolute;bottom:var(--y);left:50%;transform:translateX(-50%);text-align:center;white-space:pre-line;
-  background:#041522b8;border-radius:12px;padding:6px 12px;font-size:12px;font-weight:650;max-width:34%}
- #estado:empty{display:none}
+ .atalhos{position:absolute;top:2.5%;left:50%;transform:translateX(-50%);gap:6px}
+ #toque .atalhos button{width:auto;height:clamp(32px,9cqh,42px);border-radius:12px;padding:0 11px;font-size:12px}
+ #estado{display:none}
  @container (max-aspect-ratio: 3/2){
   #toque{--b:clamp(44px,13cqw,66px)}
-  #estado{bottom:calc(var(--y) + 3*var(--gap));max-width:80%}
-  #toque .atalhos button{padding:0 6px;font-size:11px}
+  #toque .atalhos button{padding:0 8px;font-size:11px}
  }
 }
 #soco{--row:1;--x:2}
 #chute{--row:0;--x:2}
-#consoleDev{width:min(780px,94vw);max-height:92dvh;color:#e7f6ff;background:#091b29;border:1px solid #385668;border-radius:16px;padding:18px}
-#consoleDev::backdrop{background:#04131b80}
-#consoleDev header{padding:0}
-#fecharDev{margin-left:auto}
-#respostaDev{white-space:pre-wrap;font:clamp(12px,1.6vw,16px)/1.65 monospace}
-#linhaDev{display:flex;gap:8px;width:100%;border:none;padding:0;box-shadow:none}
-#cmdDev{min-width:0;flex:1;font:16px monospace;color:var(--agua);background:#132f41;margin:0}
-#linhaDev button{width:auto;margin:0}

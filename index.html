@@ -5,7 +5,7 @@
 <link rel="preload" href="dados/pm.png?v=22uniforme" as="image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>gta Santos v.17</title>
-<link rel="stylesheet" href="estilo.css?v=14.1">
+<link rel="stylesheet" href="estilo.css?v=17.1">
 <body>
 <div id="carga" role="status"><div class="marca">gta Santos <b>v.17</b></div><p>Carregando a cidade…</p></div>
 <main id="inicio" hidden>
@@ -28,15 +28,10 @@
  <div id="vista">
   <canvas width="1280" height="720" id="jogo" aria-label="gta Santos v.17"></canvas>
   <canvas id="hud" width="1280" height="720" aria-hidden="true"></canvas>
-  <dialog id="consoleDev" aria-label="Console de desenvolvedor">
-   <header><strong>CONSOLE</strong><b>Solo</b><button id="fecharDev">Fechar</button></header>
-   <pre id="respostaDev"></pre>
-   <form id="linhaDev"><input id="cmdDev" maxlength="58" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Comando" placeholder="Digite ajuda"><button>Executar</button></form>
-  </dialog>
   <div id="aviso" role="status"></div>
   <button id="voltar" hidden>Voltar</button>
  <div id="toque" aria-label="Controles de toque">
-   <div class="atalhos"><button id="abrirDev">Dev</button><button id="viatura" data-key="3">Viatura</button><button data-key="Tab">Celular</button><button data-key="l">Pedido</button><button data-key="m">Mapa</button><button data-key="c">Câmera</button><button data-key="k">Marcar</button><button data-key="q" hidden>↶ Girar</button><button data-key="e" hidden>Girar ↷</button></div>
+   <div class="atalhos"><button id="viatura" data-key="4" hidden>Giroflex</button><button data-key="Tab">Celular</button><button data-key="l">Pedido</button><button data-key="m">Mapa</button><button data-key="c" hidden>Câmera</button></div>
    <div id="joystick" aria-label="Movimentação"><div id="analog"></div></div>
    <div id="direcao" hidden>
     <button data-key="a" aria-label="Virar à esquerda">←</button>
@@ -53,61 +48,13 @@
     <button data-key="Shift" id="mobile-run">Correr</button>
     <button data-key="Space" id="mobile-action">Pular</button>
     <button data-key="Control" id="agachar">Abaixar</button>
-    <button data-key="1" id="equipar">Arma</button>
+    <button data-key="7" id="equipar">Arma</button>
     <button data-key="x" id="recarregar" hidden>Recarga</button>
    </div>
    <div id="estado"></div>
   </div>
  </div>
- <footer><span id="nomes"></span><details><summary>Controles</summary>
- C alterna primeira e terceira pessoa a pé · F3 abre o console · 5 soco · 6 chute · Tab abre o iFuck · L aceita, retira e entrega · WASD ou setas movimentam · Clique na cena para capturar o mouse ou arraste com o botão direito · + e − ajustam a sensibilidade · Espaço freia, pula ou dispara · Segure S para frear e dar ré · Enter monta, desmonta, rouba ou embarca · Shift corre · C muda a câmera · M abre o mapa · K marca objetos em 3D · I vai à Independência · G vai ao Gonzaga · O vai ao Cine Arte Posto 4 · Y vai ao Museu de Pesca · Z percorre os marcos da cidade · V alterna o som · P vai à Praça das Bandeiras · 1 e 2 equipam pistola e P90 · 7 alterna as seis armas · 0 guarda · X recarrega · 3 chama a viatura · 4 alterna giroflex e sirene · Esc pausa</details></footer>
+ <footer><span id="nomes"></span></footer>
 </main>
-<dialog id="changelog"><form method="dialog"><button class="close">Fechar</button><h2>Novidades</h2><p><b>Versão 17</b></p>
-<ul>
- <li>Praça das Bandeiras (<b>P</b>) com o mosaico da orla, 27 mastros em arco e um coqueiral na areia atrás das bandeiras.</li>
- <li>Seis armas em 3D em primeira e terceira pessoa e nas salas online: use <b>7</b> ou o botão <b>Trocar</b> para alternar entre pistola, P90, revólver, escopeta, rifle e rifle de precisão.</li>
- <li>Edifícios do Gonzaga (<b>G</b>) com fachadas e coberturas do OSM2World estáveis à distância, telhados de quatro águas em casas baixas, acabamentos próprios na Ana Costa (<b>I</b>) e canteiro central com palmeiras imperiais.</li>
- <li>Praia com textura de areia, faixa úmida, ondas animadas com espuma na beira-mar, mureta baixa de contenção e calçadas de lajotas.</li>
-</ul>
-<p><b>Versão 16</b></p>
-<ul><li>Pressione <b>P</b> para visitar a Praça das Bandeiras. O piso ganhou mosaicos rosados, a fonte tem canteiros nos cantos e o bonde verde fica estacionado junto ao passeio.</li></ul>
-<p><b>Versão 15</b></p>
-<ul>
- <li>Esterço de até 80° em baixa velocidade. Segure <b>S</b> ou <b>↓</b> para dar ré também nas motos e bicicletas.</li>
- <li>Use <b>Enter</b> para tirar o piloto da moto ou bicicleta e assumir o guidão. Roubar uma viatura quase parada dá pelo menos duas estrelas.</li>
- <li>A primeira estrela por mortes de civis exige duas vítimas em menos de um minuto. Policiais e viaturas se movem a cada passo da simulação.</li>
-</ul>
-<p><b>Versão 14</b></p>
-<ul>
- <li>Câmera em primeira pessoa a pé (<b>C</b>) e combate corpo a corpo (<b>5</b> soco, <b>6</b> chute).</li>
- <li>PM a pé uniformizada, ronda, cones de busca e subida gradual de estrelas estilo GTA.</li>
- <li>Console no modo solo (<b>F3</b> ou <b>Dev</b>) e carros civis com a carroceria original.</li>
-</ul>
-<p><b>Versão 13</b></p>
-<ul>
- <li>Perseguição policial no modo solo com até seis estrelas, quatro viaturas no radar, abordagem a pé, prisão e fuga fora de vista.</li>
- <li>Viatura da Força Tática M-16021 jogável no modo solo: use <b>3</b> (ou <b>Viatura</b>) para chamar e <b>4</b> para alternar giroflex e sirene.</li>
- <li>Trânsito dinâmico pelas ruas dos bairros com setas de conversão, reação a perigos, travessias sinalizadas por semáforo e conversas nas calçadas.</li>
- <li>Novos personagens 3D low poly (13 modelos) com nível de detalhe por distância, alcance visual otimizado e ajuste automático de resolução.</li>
- <li>Novos marcos sob medida: Outeiro de Santa Catarina, Farol Quebrado do Canal 6, Orquidário Municipal, Centro de Cultura Patrícia Galvão, Teatro Municipal e Biblioteca Mário Faria (Posto 6).</li>
-</ul>
-<p><b>Versão 12</b></p>
-<ul>
- <li>Motociclistas nas ruas e motos elétricas nas ciclovias.</li>
- <li>Roube e pilote bicicletas, motos elétricas e motos (Enter).</li>
- <li>Novos marcos: Bolsa Oficial de Café, Pinacoteca Benedicto Calixto, Vila Belmiro e Concha Acústica.</li>
- <li>Circuito de corrida da orla removido.</li>
-</ul>
-<p><b>Versão 11</b></p>
-<ul>
- <li>Carros com mais aderência e oito perfis de direção. As máximas variam de 136 a 194 km/h. O compacto azul e o esportivo amarelo fazem curvas mais fechadas.</li>
- <li>As calçadas da orla ganharam um mosaico de pedras claras e avermelhadas, com o desenho em escala maior.</li>
- <li>Explore o jardim do Museu de Pesca e caminhe até a ponta do Deck do Pescador, do outro lado da avenida.</li>
- <li>A Fonte do Sapo ganhou jatos animados, quatro sapos e peixes entrelaçados.</li>
- <li>Visite a estátua de Iemanjá, o Aquário, a Catedral, a obra de Tomie Ohtake no Novo Quebra-Mar e o mirante da Ilha Porchat.</li>
- <li>No teclado, use <b>Z</b> para percorrer os marcos, <b>Y</b> para ir ao Museu de Pesca e <b>O</b> para visitar o Cine Arte.</li>
-</ul>
-<p>Versão 10</p><ul><li>Terreno e minimapa carregados por região durante o percurso.</li><li>Atropelamentos com impulso, queda e efeitos de sangue conforme a velocidade.</li><li>Jogo na largura toda do celular. Use as setas à esquerda para virar e à direita para acelerar ou frear. No carro, segure ↓ para dar ré.</li></ul><p>Versão 09</p><ul><li>Novas construções em Santos, São Vicente e arredores, com alturas estimadas.</li><li>Contornos adaptados do <a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings V3</a> e de © colaboradores do OpenStreetMap (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>).</li></ul><p>Versão 06</p><ul><li>Terreno vetorial com ruas, calçadas, ciclovias, praias e áreas verdes do OpenStreetMap.</li><li>Menos dados para baixar e desenho mais leve do terreno.</li></ul><p>Versão 05</p><ul><li>Ciclovias vetoriais e ciclistas que usam as rotas mapeadas.</li><li>Novas áreas da cidade e melhorias no cenário.</li></ul><p>Versão 04</p><ul><li>Mira em cruz com confirmação de acerto em vermelho.</li><li>Pedestres resistem a tiros no corpo. Um tiro na cabeça derruba de imediato. Há sangue e decapitação ocasional.</li><li>Atropelamentos de pedestres também funcionam nas salas online.</li><li>Movimento mais suave para pedestres, carros e ônibus em salas online.</li><li>Voz por proximidade com indicador de distância.</li><li>Carona para um passageiro no carro de outro jogador.</li><li>Controles de toque com joystick, câmera por arraste e botões contextuais.</li></ul></form></dialog>
-<button id="novidades" hidden>Novidades</button>
-<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=17.0"></script><script src="p2p.js?v=14.1"></script><script src="jogo.js?v=17.0"></script>
+<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=17.1"></script><script src="p2p.js?v=14.1"></script><script src="jogo.js?v=17.1"></script>
 </body></html>
