@@ -544,7 +544,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=14'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=14.1'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
@@ -772,7 +772,7 @@ stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
 el('novidades').hidden=false
- try{if(!localStorage.getItem('santos-novidades-14')){el('changelog').showModal();localStorage.setItem('santos-novidades-14','1')}}catch{}
+ try{if(!localStorage.getItem('santos-novidades-14-1')){el('changelog').showModal();localStorage.setItem('santos-novidades-14-1','1')}}catch{}
 el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
 let modoAtual=''
