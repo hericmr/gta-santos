@@ -391,8 +391,8 @@ function painel(dados){
  el('toque').classList.toggle('veiculo',veiculo)
  el('direcao').hidden=el('pedais').hidden=!veiculo
  el('joystick').hidden=veiculo||passageiro
- el('mobile-brake').ariaLabel=bike?'Frear':'Frear e dar ré'
- el('mobile-enter').textContent=marcando?'Copiar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4?'Roubar':acaoBike>0?'Montar':'Entrar'
+ el('mobile-brake').ariaLabel='Frear e dar ré'
+ el('mobile-enter').textContent=marcando?'Copiar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4||ocupado===2?'Roubar':acaoBike>0?'Montar':'Entrar'
  el('mobile-run').hidden=!marcando&&!!(car||passageiro)
  el('mobile-run').textContent=marcando?'Preciso':bike?'Sprint':'Correr'
  el('mobile-action').hidden=marcando||!!bike||passageiro
@@ -400,8 +400,8 @@ function painel(dados){
  el('mobile-action').textContent=arma?'Atirar':car?'Freio':'Pular'
  el('soco').hidden=el('chute').hidden=modo!=='pe'||arma||!!online
  el('agachar').hidden=el('equipar').hidden=modo!=='pe'
- el('equipar').dataset.key=String((gun+1)%3)
- el('equipar').textContent=['Arma','Trocar','Guardar'][gun]
+ el('equipar').dataset.key='7'
+ el('equipar').textContent=!gun?'Arma':gun===6?'Guardar':'Trocar'
  el('recarregar').hidden=!arma||modo!=='pe'
  for(const k of ['Tab','l'])document.querySelector('[data-key="'+k+'"]').hidden=marcando||!servico
  el('voltar').hidden=!(emMapa||pause||telefone)
@@ -514,10 +514,10 @@ function painel(dados){
  }
  const dicasMont=['','Enter   Pedalar','Enter   Subir na moto elétrica','Enter   Subir na moto','Enter   Roubar bike','Enter   Roubar moto elétrica','Enter   Roubar moto']
  const nomeMont=tipoBike===2?'moto':tipoBike===1?'moto elétrica':'bicicleta'
- let dica=balcao?(bike?'Enter   Descer da '+nomeMont:'L   Receber o pacote da atendente'):bus!=='-'?(porta?'Enter   Desembarcar':'Enter   Pedir parada'):bike?(tipoBike?'W   Acelerar    A/D   Virar    Shift   Turbo    Espaço   Frear    Enter   Descer':'W   Pedalar    Shift   Acelerar    Espaço   Frear    Enter   Descer'):car?'WASD   Dirigir     Espaço   Frear     Enter   Sair':linha!=='-'?'Enter   Embarcar na linha '+linha:acaoBike>0?dicasMont[acaoBike]:ocupado?'Enter   Tomar carro':'WASD   Andar     Shift   Correr     Enter   Interagir'
+ let dica=balcao?(bike?'Enter   Descer da '+nomeMont:'L   Receber o pacote da atendente'):bus!=='-'?(porta?'Enter   Desembarcar':'Enter   Pedir parada'):bike?(tipoBike?'W   Acelerar    A/D   Virar    Shift   Turbo    S   Frear / Ré    Enter   Descer':'W   Pedalar    Shift   Acelerar    S   Frear / Ré    Enter   Descer'):car?'WASD   Dirigir     Espaço   Frear     Enter   Sair':linha!=='-'?'Enter   Embarcar na linha '+linha:acaoBike>0?dicasMont[acaoBike]:ocupado===2?'Enter   Roubar viatura':ocupado?'Enter   Tomar carro':'WASD   Andar     Shift   Correr     Enter   Interagir'
  if(servico&&ativo&&retirado&&Math.hypot(tx-x,ty-y)<5)
   dica=bike?'Enter   Descer da '+nomeMont:Math.hypot(tx-x,ty-y)>2?'Aproxime-se do cliente':'L   Entregar o pacote ao cliente'
- else if(gun)dica='Clique ou Espaço   Atirar      X   Recarregar      0   Guardar'
+ else if(gun)dica='Clique   Atirar     X   Recarregar     7   Trocar     0   Guardar'
  caixa(310,640,618,44);rotulo(dica,619,668,16,'white','center')
  }
  if(topo<735&&servico)app(x,y,v)
@@ -544,7 +544,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=14.1'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.0'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
@@ -717,7 +717,7 @@ function teclado(e){
   return
  }
  const k=e.code==='Space'?'Space':e.key.length===1?e.key.toLowerCase():e.key
- if(!/^(?:[a-z0123456]|Arrow(Up|Down|Left|Right)|Shift|Enter|Escape|Space|Tab|Control)$/.test(k))return
+ if(!/^(?:[a-z01234567]|Arrow(Up|Down|Left|Right)|Shift|Enter|Escape|Space|Tab|Control)$/.test(k))return
  e.preventDefault();tecla(k,e.type==='keydown')
 }
 window.addEventListener('keydown',teclado)
@@ -772,7 +772,7 @@ stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
 el('novidades').hidden=false
- try{if(!localStorage.getItem('santos-novidades-14-1')){el('changelog').showModal();localStorage.setItem('santos-novidades-14-1','1')}}catch{}
+ try{if(!localStorage.getItem('santos-novidades-17-1')){el('changelog').showModal();localStorage.setItem('santos-novidades-17-1','1')}}catch{}
 el('novidades').onclick=()=>el('changelog').showModal()
 canvas.addEventListener('webglcontextlost',()=>location.reload())
 let modoAtual=''
