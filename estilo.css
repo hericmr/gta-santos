@@ -103,3 +103,13 @@ select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid
   #toque .atalhos button{padding:0 6px;font-size:11px}
  }
 }
+#soco{--row:1;--x:2}
+#chute{--row:0;--x:2}
+#consoleDev{width:min(780px,94vw);max-height:92dvh;color:#e7f6ff;background:#091b29;border:1px solid #385668;border-radius:16px;padding:18px}
+#consoleDev::backdrop{background:#04131b80}
+#consoleDev header{padding:0}
+#fecharDev{margin-left:auto}
+#respostaDev{white-space:pre-wrap;font:clamp(12px,1.6vw,16px)/1.65 monospace}
+#linhaDev{display:flex;gap:8px;width:100%;border:none;padding:0;box-shadow:none}
+#cmdDev{min-width:0;flex:1;font:16px monospace;color:var(--agua);background:#132f41;margin:0}
+#linhaDev button{width:auto;margin:0}
