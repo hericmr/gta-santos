@@ -4,13 +4,44 @@
 <link rel="preload" href="dados/pessoas.png" as="image">
 <link rel="preload" href="dados/pm.png?v=22uniforme" as="image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>gta Santos v.17</title>
-<link rel="stylesheet" href="estilo.css?v=17.1">
+<title>GRB — Grande Roubo na Baixada</title>
+<link rel="stylesheet" href="estilo.css?v=17.3">
 <body>
-<div id="carga" role="status"><div class="marca">gta Santos <b>v.17</b></div><p>Carregando a cidade…</p></div>
+<main id="capa" aria-label="Grande Roubo na Baixada — Operação Verão">
+ <div id="cartaz">
+  <nav id="opcoes" aria-label="Menu principal">
+   <button id="novo" class="ativo"><span>Novo jogo</span></button>
+   <button id="multi"><span>Multiplayer</span></button>
+   <button data-pagina="controles"><span>Controles</span></button>
+   <button data-pagina="ajustes"><span>Ajustes</span></button>
+   <button data-pagina="creditos"><span>Créditos</span></button>
+  </nav>
+ </div>
+ <dialog id="detalhe">
+  <section id="controles" hidden>
+   <h2>Controles</h2>
+   <dl><dt>W A S D</dt><dd>Mover ou dirigir</dd><dt>Enter</dt><dd>Entrar ou sair</dd><dt>Espaço</dt><dd>Pular ou frear</dd><dt>Shift</dt><dd>Correr</dd><dt>Tab / M</dt><dd>Celular / mapa</dd><dt>L</dt><dd>Atender pedido</dd><dt>1 · 2 · 7</dt><dd>Equipar arma</dd><dt>0 / R</dt><dd>Guardar / recarregar</dd><dt>Esc</dt><dd>Pausar</dd></dl>
+   <p>No celular, use os botões na tela e arraste a área livre para olhar ao redor.</p>
+  </section>
+  <section id="ajustes" hidden>
+   <h2>Ajustes</h2>
+   <label for="mira">Sensibilidade do mouse <strong id="percentual"></strong></label>
+   <input id="mira" type="range" min="5" max="150" step="5">
+   <button id="padrao">Restaurar padrão</button>
+  </section>
+  <section id="creditos" hidden>
+   <h2>Créditos</h2>
+   <strong>Grande Roubo na Baixada</strong><p>Operação Verão — Guerra aos Pobres</p>
+   <p>Mapa © OpenStreetMap contributors<br>Edifícios • Google Open Buildings V3<br>Personagens • Kayque Rotondo</p>
+   <p>Física • Jolt Physics<br>Animação • ozz-animation</p>
+  </section>
+  <button id="fechar">Voltar</button>
+ </dialog>
+ <div id="carregandoCidade" role="status" hidden>Carregando a cidade…</div>
+</main>
 <main id="inicio" hidden>
  <form id="entrar">
-  <div class="marca">gta Santos <b>v.17</b></div>
+  <div class="marca">Multiplayer</div>
   <p>Explore a cidade com até 8 jogadores.</p>
   <label>Apelido<input id="nome" required maxlength="14" pattern="[A-Za-z0-9_\-]{1,14}" placeholder="Seu nome no jogo" autocomplete="nickname"></label>
   <label>Aparência<select id="aparencia"><option value="0">Vermelho</option><option value="1">Azul</option><option value="2">Amarelo</option><option value="3">Verde</option><option value="4">Roxo</option><option value="5">Laranja</option><option value="6">Azul escuro</option><option value="7">Areia</option></select></label>
@@ -18,6 +49,7 @@
   <label>Código da sala<input id="pin" required maxlength="19" autocapitalize="off" spellcheck="false" placeholder="Cole o código do convite" autocomplete="off"></label>
   <button id="iniciar">Entrar na sala →</button>
   <button type="button" id="solo">Explorar sozinho</button>
+  <button type="button" id="menuPrincipal">Menu principal</button>
   <button type="button" id="cancelar" hidden>Cancelar conexão</button>
   <output id="erro" role="status">O microfone começa desligado.</output>
  </form>
@@ -56,5 +88,5 @@
  </div>
  <footer><span id="nomes"></span></footer>
 </main>
-<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=17.1"></script><script src="p2p.js?v=14.1"></script><script src="jogo.js?v=17.1"></script>
+<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=17.2"></script><script src="p2p.js?v=17.3"></script><script src="jogo.js?v=17.3"></script>
 </body></html>

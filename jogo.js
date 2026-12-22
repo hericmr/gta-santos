@@ -654,7 +654,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.1'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.2'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
@@ -680,7 +680,7 @@ function passo(tempo){
 function exibir(solo){
  el('convite').hidden=!rede
  el('cancelar').hidden=true
- el('carga').hidden=true
+ el('capa').hidden=el('carregandoCidade').hidden=true
  el('sair').textContent=solo?'Multiplayer':'Sair da sala'
  el('inicio').hidden=true;el('sala').hidden=false
  el('voz').hidden=el('ouvir').hidden=solo
@@ -692,7 +692,7 @@ function exibir(solo){
 }
 function finalizar(motivo){
  el('cancelar').hidden=true
- el('carga').hidden=true
+ el('capa').hidden=el('carregandoCidade').hidden=true
  soltarToques();rodando=false;cancelAnimationFrame(animacao);sincronizarFala(-1,0);vozesMac.length=0
  if(document.pointerLockElement===canvas)document.exitPointerLock()
  rede?.fechar();rede=null;ws=null;desligar();for(const n of pares.keys())limparPar(n)
@@ -700,6 +700,7 @@ function finalizar(motivo){
  pressionadas.clear();fila.clear();ctx.clearRect(0,0,1280,720)
  el('inicio').hidden=false;el('sala').hidden=true
  el('criar').disabled=el('iniciar').disabled=el('solo').disabled=carregando=false
+ el('menuPrincipal').disabled=false
  el('erro').textContent=motivo||'Sala desconectada. Tente entrar novamente.'
 }
 function ativarSom(){
@@ -720,6 +721,7 @@ for(const evento of ['pointerdown','keydown'])window.addEventListener(evento,()=
 async function entrar(solo,criar=false){
  if(carregando||rodando)return
  carregando=el('criar').disabled=el('iniciar').disabled=el('solo').disabled=true
+ el('menuPrincipal').disabled=true
  el('erro').textContent='Carregando a cidade em 3D…'
  if(!solo)ativarSom()
  try{
@@ -867,10 +869,71 @@ for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=soltarBotao
 }
 
-// Inicia a exploração local sem abrir conexão com a sala ou pedir microfone.
+
 const codigoConvite=new URLSearchParams(location.hash.slice(1)).get('sala')
 if(codigoValido.test(codigoConvite)){
  el('pin').value=codigoConvite
  finalizar('Convite recebido. Escolha seu apelido para entrar.')
  history.replaceState(null,'',location.pathname+location.search)
-}else entrar(true)
+}
+
+// O cartaz é estático. O primeiro quadro 3D só é solicitado ao iniciar a partida.
+const botoesMenu=[...el('opcoes').querySelectorAll('button')]
+let indiceMenu=0
+function destacar(i){
+ indiceMenu=i
+ botoesMenu.forEach((b,j)=>b.classList.toggle('ativo',j===i))
+}
+function mostrarMenu(){
+ if(carregando)return
+ mostrarSensibilidade()
+ el('inicio').hidden=true
+ el('capa').hidden=false
+ botoesMenu[indiceMenu].focus({preventScroll:true})
+}
+for(const [i,b] of botoesMenu.entries()){
+ b.onpointerenter=b.onfocus=()=>destacar(i)
+ if(b.dataset.pagina)b.onclick=()=>{
+  for(const pagina of el('detalhe').querySelectorAll('section'))pagina.hidden=pagina.id!==b.dataset.pagina
+  el('detalhe').showModal()
+  el('detalhe').scrollTop=0
+ }
+}
+el('novo').onclick=()=>{
+ if(carregando)return
+ el('carregandoCidade').hidden=false
+ entrar(true)
+}
+el('multi').onclick=()=>{
+ finalizar('O microfone começa desligado.')
+ el('nome').focus()
+}
+el('menuPrincipal').onclick=mostrarMenu
+el('fechar').onclick=()=>el('detalhe').close()
+el('detalhe').onclose=()=>botoesMenu[indiceMenu].focus()
+function mostrarSensibilidade(){
+ el('mira').value=sens
+ el('percentual').textContent=sens+'%'
+}
+el('mira').oninput=()=>{
+ sens=Number(el('mira').value)
+ mostrarSensibilidade()
+ jogo?._ajustar(sens)
+ try{localStorage.setItem('santos-sens',sens)}catch{}
+}
+el('padrao').onclick=()=>{el('mira').value=50;el('mira').oninput()}
+mostrarSensibilidade()
+window.addEventListener('keydown',e=>{
+ if(rodando||carregando||el('detalhe').open||e.altKey||e.metaKey||e.ctrlKey)return
+ if(!el('inicio').hidden){
+  if(e.key==='Escape')mostrarMenu()
+  return
+ }
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault()
+  botoesMenu[(indiceMenu+(e.key==='ArrowDown'?1:-1)+botoesMenu.length)%botoesMenu.length].focus()
+ }else if(e.key==='Enter'||e.key===' '){
+  e.preventDefault()
+  if(!e.repeat)botoesMenu[indiceMenu].click()
+ }
+})

@@ -32,8 +32,6 @@ canvas{display:block;max-height:calc(100dvh - 110px);max-width:100%;width:min(10
 #aviso{z-index:2}
 :disabled{opacity:.55}
 
-#carga{display:grid;place-content:center;text-align:center;min-height:100dvh;background:linear-gradient(#03131f77,#03131fd9),url(orla.jpg) center/cover}
-#carga p{color:#fff}
 
 #voltar{position:absolute;top:6%;right:3%;background:#071925e6}
 #criar{width:100%;margin-top:14px;color:var(--agua);border-color:var(--agua)}
@@ -99,3 +97,42 @@ select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid
 }
 #soco{--row:1;--x:2}
 #chute{--row:0;--x:2}
+
+/* A mesma ilustração do Linux, com áreas interativas sobre o painel esquerdo. */
+#capa{background:#0f080e;display:grid;place-items:center;height:100dvh;overflow:hidden}
+#cartaz{position:relative;isolation:isolate;container-type:size;width:min(100vw,210dvh);height:min(100dvh,75vw);background:url(dados/capa-grb.png) center/100% 100% no-repeat}
+#cartaz:before{content:"";position:absolute;inset:0;background:linear-gradient(#170e14 40%,#160e14 65%,#140c12 81%);clip-path:polygon(0 39.5%,32.4% 39.5%,27.1% 66%,25% 66%,25% 72%,13% 80.5%,0 80.5%)}
+#opcoes{position:absolute;left:2.3%;top:41.4%;width:28%;height:38.9%;display:grid;grid-template-rows:repeat(5,1fr)}
+#opcoes button{position:relative;text-align:left;font:1000 5.35cqh/1 'DejaVu Sans',Arial,sans-serif;text-transform:uppercase;color:#fff8e5;text-shadow:.15cqh .33cqh .3cqh #000;border:0;background:none;outline:none;padding:0 0 0 2.45cqw;white-space:nowrap}
+#opcoes button:nth-child(2){width:95%}
+#opcoes button:nth-child(3){width:90%}
+#opcoes button:nth-child(4){width:85%}
+#opcoes button:nth-child(5){width:80%}
+#opcoes span{display:block;transform:skew(-10deg) scaleX(.65);transform-origin:left;letter-spacing:-.045em}
+#opcoes .ativo{color:#140c08;text-shadow:none}
+#opcoes .ativo:before{content:"";position:absolute;inset:0 0 5%;clip-path:polygon(5% 0,100% 0,88% 100%,0 100%);background:linear-gradient(175deg,#ffdc29,#ffae00);border-block:.24cqh solid #ffe75c}
+#carregandoCidade{position:fixed;inset:0;background:#0a0208bf;display:grid;place-items:center;color:#ffcb18;font-weight:900;font-size:clamp(19px,3vw,38px)}
+#detalhe,#entrar{width:min(450px,92vw);color:#fff7e3;background:linear-gradient(135deg,#29131a,#100c12);border:1px solid #633537;border-top:5px solid #ffc416;border-radius:6px;padding:clamp(18px,3vw,36px);box-shadow:0 20px 65px #0009}
+#detalhe::backdrop{background:#0c050bc7}
+#detalhe h2,#entrar .marca{font:bold italic 34px/1.1 'DejaVu Sans',sans-serif;letter-spacing:-.055em;text-transform:uppercase;color:#ffc416;margin:0 0 20px}
+#detalhe dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px}
+#detalhe dt{color:#ffce26;font-weight:800}
+#detalhe dd{margin:0}
+#detalhe p,#entrar p,#entrar output{color:#e8d6ce;line-height:1.5}
+#detalhe button,#menuPrincipal{width:100%;margin-top:12px}
+#detalhe input{accent-color:#ffbf13;padding:12px 0}
+#inicio{background:linear-gradient(90deg,#10080ef5,#18081030),url(dados/capa-grb.png) right center/max(165vw,178dvh) auto}
+#inicio input,#inicio select,#inicio button,#detalhe button{background:#2b1c23;border-color:#6a4753;color:#fff7e3}
+#inicio :is(input,select,button):focus-visible,#detalhe button:focus-visible{outline:2px solid #ffc416}
+#inicio #criar,#detalhe #fechar{background:#ffc416;color:#170e14;border:0;font-weight:900}
+@media(max-aspect-ratio:4/3){
+ #cartaz{height:100dvh;background:#160e14}
+ #cartaz:before{clip-path:none;inset:0 0 48%;background:linear-gradient(transparent 70%,#160e14),url(dados/capa-grb.png) 83% 0/auto 128% no-repeat}
+ #cartaz:after{content:"";position:absolute;bottom:47.5%;left:0;width:min(78vw,42dvh);aspect-ratio:1.69;background:url(dados/capa-grb.png) left top/263% auto;clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+ #opcoes{top:auto;bottom:4%;height:42%;width:min(88vw,65dvh);left:6%}
+ #opcoes button{font-size:min(7.5vw,5.1dvh);padding-left:min(7vw,5dvh)}
+ #opcoes span{transform:skew(-10deg) scaleX(.84)}
+}
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:4/3){
+ #cartaz:before{background-position:center,right top;background-size:auto,max(118dvh,170vw) auto}
+}
