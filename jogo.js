@@ -102,6 +102,24 @@ function tocar(bytes){
  if(t<audio.currentTime||t>audio.currentTime+.24)t=audio.currentTime+.05
  som.start(t);fila.set(nome,t+b.duration)
 }
+let camadasCidade=[]
+function ambienteCidade(){
+ if(!audio||!jogo)return
+ if(camadasCidade[0]?.context!==audio){
+  camadasCidade=Array.from({length:6},(_,k)=>{
+   const b=audio.createBuffer(1,16000*12,16000)
+   const p=jogo._camadaSom(k)
+   b.getChannelData(0).set(new Float32Array(jogo.HEAPU8.buffer,p,b.length))
+   const fonte=audio.createBufferSource(),ganho=audio.createGain()
+   ganho.gain.value=0;fonte.buffer=b;fonte.loop=true
+   fonte.connect(ganho).connect(audio.destination);fonte.start()
+   return ganho
+  })
+ }
+ const p=jogo._volumesCidade()
+ const volumes=new Float32Array(jogo.HEAPU8.buffer,p,camadasCidade.length)
+ camadasCidade.forEach((g,i)=>g.gain.setTargetAtTime(volumes[i],audio.currentTime,.085))
+}
 let sirene,ganhoSirene
 function efeitos(f,tiro,alarme){
  if(!audio)return
@@ -446,22 +464,25 @@ function painel(dados){
  el('direcao').hidden=el('pedais').hidden=!veiculo
  el('joystick').hidden=veiculo||passageiro
  el('mobile-brake').ariaLabel='Frear e dar ré'
- el('mobile-enter').textContent=carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4||ocupado===2?'Roubar':acaoBike>0?'Montar':'Entrar'
+ const dentro=msg.includes('Enter para sair')
+ el('mobile-enter').textContent=dentro?'Sair':msg.startsWith('Enter para entrar')?'Entrar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4||ocupado===2?'Roubar':acaoBike>0?'Montar':'Entrar'
  el('mobile-run').hidden=!!(car||passageiro)
  el('mobile-run').textContent=bike?'Sprint':'Correr'
- el('mobile-action').hidden=!!bike||passageiro
+ el('mobile-action').hidden=dentro||!!bike||passageiro
  el('mobile-action').dataset.key=arma?'Atirar':'Space'
  el('mobile-action').textContent=arma?'Atirar':car?'Freio':'Pular'
- el('soco').hidden=el('chute').hidden=modo!=='pe'||arma||!!online
- el('agachar').hidden=el('equipar').hidden=modo!=='pe'
+ el('soco').hidden=el('chute').hidden=dentro||modo!=='pe'||arma||!!online
+ el('agachar').hidden=el('equipar').hidden=dentro||modo!=='pe'
  el('equipar').dataset.key='7'
  el('equipar').textContent=!gun?'Arma':gun===6?'Guardar':'Trocar'
  el('recarregar').hidden=!arma||modo!=='pe'
- for(const k of ['Tab','l'])document.querySelector('[data-key="'+k+'"]').hidden=!servico
+ document.querySelector('[data-key="m"]').hidden=dentro
+ for(const k of ['Tab','l'])document.querySelector('[data-key="'+k+'"]').hidden=dentro||!servico
  el('voltar').hidden=!(emMapa||pause||telefone)
  if(emMapa&&!regiao.src)regiao.src='dados/regiao.png'
  sincronizarFala(mute||pause||fala<0?-1:fala+cenaTipo*falas.length,offset)
  el('estado').textContent=''
+ ambienteCidade()
  efeitos(!mute&&!pause&&!map&&hp&&(car||(bike&&tipoBike===2))?(bike?68+Math.abs(speed)*4.2:42+Math.abs(speed)*3.6):0,shot,(ft===2||alarme)&&!mute&&!pause&&!map&&hp)
  const agora=performance.now()/1000
  if(bairro&&bairro!==ultimoBairro){ultimoBairro=bairro;ateBairro=agora+3.8}
@@ -567,6 +588,7 @@ function painel(dados){
   }
   const minTot=(16*60+Math.floor(tempoJogo||0))%(24*60)
   const hh=String(Math.floor(minTot/60)).padStart(2,'0'),mm=String(minTot%60).padStart(2,'0')
+  textoVice(['SÁB','DOM','SEG','TER','QUA','QUI','SEX'][Math.floor((960+tempoJogo)/1440)%7],1151,46,15,'#8ad4ff','right')
   textoVice(hh+':'+mm,1248,47,26,'#8ad4ff','right')
   const grana=Math.max(0,Math.min(99999999,online?score*100:total*25))
   textoVice('$'+String(grana).padStart(8,'0'),1248,76,26,'#47d16c','right')
@@ -654,7 +676,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.4'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.9'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
