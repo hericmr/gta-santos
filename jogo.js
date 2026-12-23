@@ -597,7 +597,7 @@ function painel(dados){
  const dicasMont=['','Enter · Pedalar','Enter · Subir na moto elétrica','Enter · Subir na moto','Enter · Roubar bike','Enter · Roubar moto elétrica','Enter · Roubar moto']
  const nomeMont=tipoBike===2?'moto':tipoBike===1?'moto elétrica':'bicicleta'
  let dica=''
- if(msg)dica=msg
+ if(msg)dica=mobile?msg.replace(/^Espaço • /,'Pular • '):msg
  else if(!mobile){
   if(servico&&ativo&&retirado&&Math.hypot(tx-x,ty-y)<5)
    dica=bike?'Pare e pressione Enter para descer':Math.hypot(tx-x,ty-y)>2?'Aproxime-se do cliente':'Pressione L para entregar o pacote'
@@ -654,7 +654,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.2'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.4'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
