@@ -676,7 +676,7 @@ let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.10'})
+ const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.11'})
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
  jogo=m;m._ajustar(sens)
  pacote=m.cwrap('receber','number',['string'])
