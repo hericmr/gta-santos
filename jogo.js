@@ -776,7 +776,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='26'
+const VERSAO='27'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
 // arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
