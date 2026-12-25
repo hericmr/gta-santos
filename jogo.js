@@ -265,6 +265,22 @@ async function carregarEntorno(x,y){
   setTimeout(()=>setoresSantos.add(chave),4000)
  }finally{baixando=false}
 }
+// Caminho pelas ruas até o destino, calculado em mecanica/rota.h.
+let versaoRota=0,corRota='',pontosRota=[]
+function desenharRota(ox,oy,k,x,y,map){
+ const nova=jogo._versaoRota?.()??0
+ if(!nova){versaoRota=0;return}
+ if(nova!==versaoRota){
+  versaoRota=nova
+  const [cor,...n]=jogo.UTF8ToString(jogo._lerRota()).split(' ').map(Number)
+  corRota='#'+cor.toString(16).padStart(6,'0');pontosRota=n
+ }
+ ctx.beginPath();ctx.moveTo(ox+x*k,oy+y*k)
+ for(let i=0;i<pontosRota.length;i+=2)ctx.lineTo(ox+pontosRota[i]*k,oy+pontosRota[i+1]*k)
+ ctx.lineJoin='round'
+ ctx.strokeStyle='#080d14bf';ctx.lineWidth=map?5:7.5;ctx.stroke()
+ ctx.strokeStyle=corRota;ctx.lineWidth=map?2.6:4.5;ctx.stroke()
+}
 const regiao=new Image();regiao.decoding='async'
 let ultimaLinha,percurso,paradas
 function desenharLinha(id,ox,oy,k){
@@ -600,6 +616,7 @@ function painel(dados){
   ctx.fillStyle='#18445a';ctx.fillRect(0,0,1280,720)
   miniMapa(ox,oy,k,mx,my,106,106)
  }
+ desenharRota(ox,oy,k,x,y,map)
  const procurando=nivel&&!vista&&!map
  if(procurando){
   const [cx,cy,raio,distancia,abertura]=v.slice(63,68).map(Number)
@@ -759,7 +776,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='25'
+const VERSAO='26'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
 // arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
@@ -800,6 +817,78 @@ async function preparar(){
 // Um erro do motor deixa a memória dele inutilizável. Recarregue a página e
 // ofereça a partida salva, em vez de deixar a imagem parada sem explicação.
 const chaveRecuperar='grb-recuperar'
+// Controle de videogame no padrão da Gamepad API. Os botões usam as teclas do jogo.
+const teclasControle=new Map()
+let quadroMenu=0,botoesAntes=[]
+function controleAtivo(){
+ for(const c of navigator.getGamepads?.()??[])if(c?.connected&&c.mapping==='standard')return c
+}
+function soltarControle(){for(const k of teclasControle.values())tecla(k,false);teclasControle.clear()}
+function teclaDoBotao(i){
+ const parado=pausado||emMapa||telefone,veiculo=modoAtual==='carro'||modoAtual==='bike'
+ switch(i){
+ case 9:return telefone?'Tab':emMapa?'m':'Escape'
+ case 8:return 'm'
+ case 12:return 'Tab'
+ case 13:return 'c'
+ case 14:return emMapa?'n':'0'
+ case 15:return emMapa?'b':'l'
+ case 0:return telefone?'Enter':cena?'Space':pausado?'Escape':emMapa?'m':modoAtual==='carro'?'Space':'Shift'
+ case 1:return parado?(emMapa?'m':'Escape'):veiculo?'':arma?'x':'5'
+ case 2:return parado||veiculo?'':'Space'
+ case 3:return parado?'':'Enter'
+ case 4:return parado||veiculo?'':'7'
+ case 5:return parado?'':veiculo?'Space':arma?'':'6'
+ case 7:return parado||veiculo?'':arma?'Atirar':'5'
+ case 10:return modoAtual==='carro'?'4':'z'
+ case 11:return 'f'
+ }
+ return ''
+}
+function comandosGraduais(dt){
+ if(!jogo._analogico)return
+ let [x,y]=analogicoToque,gas=-y
+ const c=controleAtivo()
+ if(c){
+  c.buttons.forEach((b,i)=>{
+   const on=b.pressed||b.value>.4
+   if(on&&!botoesAntes[i]){const k=teclaDoBotao(i);if(k){teclasControle.set(i,k);tecla(k,true)}}
+   else if(!on&&teclasControle.has(i)){tecla(teclasControle.get(i),false);teclasControle.delete(i)}
+   botoesAntes[i]=on
+  })
+  const [ex,ey]=folgaCircular(c.axes[0],c.axes[1],.18),[vx,vy]=folgaCircular(c.axes[2],c.axes[3],.18)
+  if(modoAtual==='carro'||modoAtual==='bike'){
+   const pedal=c.buttons[7].value-c.buttons[6].value
+   if(Math.abs(pedal)>.06)gas=pedal
+   if(ex)x=ex*Math.abs(ex)*.45+ex*.55
+  }else if(ex||ey){x=ex;gas=-ey}
+  const l=Math.hypot(vx,vy)
+  if(l&&!pausado&&!emMapa&&!telefone)jogo._girarVista(vx*l*2.7*dt,vy*l*1.7*dt)
+ }else if(teclasControle.size)soltarControle()
+ jogo._analogico(gas,x)
+}
+// Fora da partida, o direcional anda pelo menu e A confirma.
+function controleNoMenu(){
+ quadroMenu=requestAnimationFrame(controleNoMenu)
+ if(rodando)return
+ const c=controleAtivo();if(!c)return
+ c.buttons.forEach((b,i)=>{
+  if(b.pressed&&!botoesAntes[i]){
+   const k={12:'ArrowUp',13:'ArrowDown',1:'Escape'}[i]
+   if(k)window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}))
+   if(i===0||i===9)document.activeElement?.click?.()
+  }
+  botoesAntes[i]=b.pressed
+ })
+}
+window.addEventListener('gamepadconnected',()=>{
+ if(rodando)aviso('Controle conectado')
+ if(!quadroMenu)controleNoMenu()
+})
+window.addEventListener('gamepaddisconnected',()=>{
+ soltarControle();botoesAntes=[]
+ if(rodando&&!controleAtivo()&&!pausado&&!emMapa){aviso('Controle desconectado');pulsar('Escape')}
+})
 function recuperar(erro){
  console.error('Motor interrompido',erro)
  const online=!!(ws||rede)
@@ -821,6 +910,7 @@ function avancarQuadro(tempo){
  const escala=Math.min(1,1600/altura)
  const larguraFinal=Math.round(alvo*escala),alturaFinal=Math.round(altura*escala)
  if(canvas.width!==larguraFinal||canvas.height!==alturaFinal){canvas.width=larguraFinal;canvas.height=alturaFinal}
+ comandosGraduais(dt)
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
  painel(dados);efeitosJogador();salvarPartida()
  const saida=jogo.UTF8ToString(jogo._enviar())
@@ -988,6 +1078,14 @@ canvas.onpointermove=e=>{
   arrastos.set(e.pointerId,[e.clientX,e.clientY])
  }else if(document.pointerLockElement===canvas||(e.buttons&2))jogo._mirar(e.movementX,e.movementY)
 }
+let analogicoToque=[0,0]
+// Zera perto do centro, sai do zero sem degrau e chega a 1 no fim do curso.
+function folgaCircular(x,y,folga){
+ const l=Math.hypot(x,y)
+ if(l<folga)return [0,0]
+ const f=Math.min(1,(l-folga)/(.96-folga))/l
+ return [x*f,y*f]
+}
 const stick=document.querySelector('#joystick'),nub=document.querySelector('#analog'),sticks=new Map()
 function moverStick(e){
  const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2
@@ -995,12 +1093,13 @@ function moverStick(e){
  if(mag>lim){dx*=lim/mag;dy*=lim/mag}
  nub.style.transform=`translate(${dx}px,${dy}px)`
  const x=(e.clientX-cx)/lim,y=(e.clientY-cy)/lim
- const dir={w:y<-.25,s:y>.25,a:x<-.25,d:x>.25}
- for(const [k,on] of Object.entries(dir))tecla(k,on&&Math.abs(k==='w'||k==='s'?y:x)>.25)
+ analogicoToque=folgaCircular(x,y,.15)
+ // Na bicicleta e na moto, a diagonal também acelera por inteiro.
+ if(modoAtual==='bike')analogicoToque[1]=Math.max(-1,Math.min(1,analogicoToque[1]*1.5))
 }
 stick.onpointerdown=e=>{e.preventDefault();if(sticks.size)return;stick.setPointerCapture(e.pointerId);sticks.set(e.pointerId,true);moverStick(e)}
 stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
-function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
+function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);analogicoToque=[0,0];nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
 canvas.addEventListener('webglcontextlost',()=>{
  try{salvarPartida(true)}catch{}
