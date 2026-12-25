@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<link rel="preload" href="dados/pessoas.png" as="image">
+<link rel="preload" href="dados/pessoas.png?v=21" as="image">
 <link rel="preload" href="dados/pm.png?v=22uniforme" as="image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GRB — Grande Roubo na Baixada</title>
-<link rel="stylesheet" href="estilo.css?v=17.3">
+<link rel="stylesheet" href="estilo.css?v=22">
 <body>
 <main id="capa" aria-label="Grande Roubo na Baixada — Operação Verão">
  <div id="cartaz">
   <nav id="opcoes" aria-label="Menu principal">
+   <button id="continuar" hidden><span>Continuar</span></button>
    <button id="novo" class="ativo"><span>Novo jogo</span></button>
    <button id="multi"><span>Multiplayer</span></button>
    <button data-pagina="controles"><span>Controles</span></button>
@@ -20,7 +21,7 @@
  <dialog id="detalhe">
   <section id="controles" hidden>
    <h2>Controles</h2>
-   <dl><dt>W A S D</dt><dd>Mover ou dirigir</dd><dt>Enter</dt><dd>Veículos, MacLixo e Cine Arte</dd><dt>Espaço</dt><dd>Pular ou frear</dd><dt>Shift</dt><dd>Correr</dd><dt>Tab / M</dt><dd>Celular / mapa</dd><dt>L</dt><dd>Atender pedido</dd><dt>1 · 2 · 7</dt><dd>Equipar arma</dd><dt>0 / R</dt><dd>Guardar / recarregar</dd><dt>Esc</dt><dd>Pausar</dd></dl>
+   <dl><dt>W A S D</dt><dd>Mover ou dirigir</dd><dt>Enter</dt><dd>Veículos, MacLixo e Cine Arte</dd><dt>Espaço</dt><dd>Pular ou frear</dd><dt>Shift / Z</dt><dd>Correr / agachar</dd><dt>Tab / M</dt><dd>Celular / mapa</dd><dt>L</dt><dd>Pedido, conversa e lanche</dd><dt>B</dt><dd>Comprar moto no celular</dd><dt>1 · 2 · 7</dt><dd>Equipar arma</dd><dt>0 / R</dt><dd>Guardar / recarregar</dd><dt>Esc</dt><dd>Pausar</dd></dl>
    <p>No celular, use os botões na tela e arraste a área livre para olhar ao redor.</p>
   </section>
   <section id="ajustes" hidden>
@@ -36,6 +37,7 @@
    <p>Física • Jolt Physics<br>Animação • ozz-animation</p>
    <p>Volkswagen Gol • marcianozx — <a href="https://skfb.ly/p8wyD" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (uso não comercial).</p>
    <p>Celta low-poly • RATODDY — <a href="https://skfb.ly/pFRp8" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+   <p>“Ilha de Urubuqueçaba” • Emilio Cid — <a href="https://sketchfab.com/3d-models/ilha-de-urubuquecaba-4aec6c8b87bf4f7c9416c913fa1e1e66" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Malha reduzida para o jogo.</p>
    <p>“Peepal tree (Ficus religiosa), fig or Bodhi tree” • iGauravRajput — <a href="https://sketchfab.com/3d-models/peepal-tree-ficus-religiosa-fig-or-bodhi-tree-5efc6feafea145a0bbf7604d49cc0d37" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Malha otimizada para o jogo.</p>
   </section>
   <button id="fechar">Voltar</button>
@@ -58,10 +60,10 @@
  </form>
 </main>
 <main id="sala" hidden>
- <header><strong>gta Santos <b>v.17</b></strong><span id="online"></span>
+ <header><strong>GRB <b>v.22</b></strong><span id="online"></span>
  <button id="convite" hidden></button><button id="voz">Ativar voz</button><button id="ouvir">Silenciar vozes</button><button id="tela">Tela cheia</button><button id="sair">Multiplayer</button></header>
  <div id="vista">
-  <canvas width="1280" height="720" id="jogo" aria-label="gta Santos v.17"></canvas>
+  <canvas width="1280" height="720" id="jogo" aria-label="GRB, Grande Roubo na Baixada"></canvas>
   <canvas id="hud" width="1280" height="720" aria-hidden="true"></canvas>
   <div id="aviso" role="status"></div>
   <button id="voltar" hidden>Voltar</button>
@@ -82,7 +84,7 @@
     <button data-key="Enter" id="mobile-enter">Entrar</button>
     <button data-key="Shift" id="mobile-run">Correr</button>
     <button data-key="Space" id="mobile-action">Pular</button>
-    <button data-key="Control" id="agachar">Abaixar</button>
+    <button data-key="z" id="agachar">Abaixar</button>
     <button data-key="7" id="equipar">Arma</button>
     <button data-key="x" id="recarregar" hidden>Recarga</button>
    </div>
@@ -91,5 +93,5 @@
  </div>
  <footer><span id="nomes"></span></footer>
 </main>
-<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=17.11"></script><script src="p2p.js?v=17.11"></script><script src="jogo.js?v=17.11"></script>
+<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=22"></script><script src="p2p.js?v=22"></script><script src="jogo.js?v=22"></script>
 </body></html>

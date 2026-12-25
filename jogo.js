@@ -350,18 +350,70 @@ function app(x,y,v){
  ponto(ox,oy,11,'white');ponto(ox,oy,8,'#216bff')
  caixa(20,122,97,26);rotulo('Ver mapa',68,140,13,'white','center')
  rotulo('© colaboradores do OpenStreetMap',282,308,11,'white','right');ctx.restore()
- rotulo(ativo?(retirado?'EM ENTREGA':'EM RETIRADA'):'NOVO PEDIDO',29,349,13,vermelho)
- rotulo('#'+(1001+total),275,349,14,cinza,'right')
- rotulo(mac?'MacLixo':ativo&&retirado?'Até o cliente':'Até a retirada',29,383,20,escuro)
- rotulo(Math.ceil(dist)+' m',275,382,17,escuro,'right')
- rotulo(mac?'Othon Feliciano × Av. Anna Costa':ativo&&retirado?'Entregue a pé ao cliente':ativo?'Siga o marcador vermelho':'Aceite para iniciar a retirada',29,409,14,cinza)
- retangulo(29,432,246,1,0,'#e4dde1');ponto(40,468,10,'#13835f');rotulo('✓',40,473,13,'white','center')
- rotulo('Entregas concluídas',59,473,15,escuro);rotulo(total,270,474,19,escuro,'right')
- retangulo(24,515,256,54,17,vermelho)
- rotulo(ativo?(mac?'Receber pacote':retirado?'Confirmar entrega':'Confirmar retirada'):'Aceitar pedido',152,548,18,'white','center')
+ const semConta=carreira.suspensa&&!ativo,procurando=!semConta&&!ativo&&!carreira.oferta
+ rotulo(semConta?'CONTA SUSPENSA':ativo?(retirado?'EM ENTREGA':'EM RETIRADA'):'NOVO PEDIDO',29,349,13,vermelho)
+ if(carreira.valor)rotulo(reais(carreira.valor),275,349,15,'#13835f','right')
+ rotulo(procurando?'Procurando…':mac||semConta?'MacLixo':ativo&&retirado?'Até o cliente':'Até a retirada',29,383,20,escuro)
+ rotulo(procurando||semConta?'—':Math.ceil(dist)+' m',275,382,17,escuro,'right')
+ rotulo(semConta?'Pegue entregas por fora no balcão':procurando?(carreira.saldo<0?'Devendo, você recebe menos pedidos':'Nenhum pedido por perto'):
+  !ativo&&carreira.valor?(carreira.paradas>1?'2 entregas':'Cliente a '+Math.round(carreira.distancia)+' m')+' • pagam '+reais(carreira.cobrado):
+  mac?'Othon Feliciano × Av. Anna Costa':ativo&&retirado?'Entregue a pé ao cliente':'Siga o marcador vermelho',29,409,13,cinza)
+ retangulo(29,432,246,1,0,'#e4dde1');
+ rotulo('Saldo',29,459,15,escuro);rotulo(reais(carreira.saldo),275,459,17,carreira.saldo<0?vermelho:'#13835f','right')
+ const podeMoto=carreira.moto||carreira.saldo>=15000
+ retangulo(24,472,256,36,9,carreira.moto?'#e3f3ec':'#f0e9ec')
+ rotulo(carreira.moto?'✓  Moto elétrica própria':(toque.matches?'':'B   ')+'Moto elétrica • R$ 150,00',152,495,13,podeMoto?'#13835f':cinza,'center')
+ retangulo(24,515,256,54,17,semConta||procurando?'#8c8791':vermelho)
+ rotulo(semConta?'Sem acesso ao app':procurando?'Aguarde':ativo?(mac?'Receber pacote':retirado?'Confirmar entrega':'Confirmar retirada'):'Aceitar pedido',152,548,18,'white','center')
  rotulo('L   Confirmar      Tab   Guardar',152,593,13,cinza,'center')
  retangulo(106,606,92,5,3,escuro);ctx.restore()
 }
+// Estado da carteira e das missões enviado pelo motor na quinta linha do painel.
+let carreira={saldo:0}
+function reais(c){return (c<0?'-':'')+'R$ '+(Math.abs(c)/100).toFixed(2).replace('.',',')}
+function lerCarreira(linha){
+ if(!linha){carreira={saldo:0};return}
+ const t=linha.split('\t')
+ const [saldo,,,tempo,,,resta,alvo,x,y,valor,distancia,moto,suspensa,oferta,fase,espera,perto,cobrado,missao,paradas]=t.map(Number)
+ carreira={saldo,titulo:t[1],objetivo:t[2],tempo,cartaz:t[4],texto:t[5],resta,alvo,x,y,valor,distancia,moto,suspensa,oferta,fase,espera,perto,cobrado,missao,paradas}
+}
+function painelCarreira(mobile){
+ const c=carreira
+ if(c.titulo&&!telefone){
+  const px=mobile?454:26,py=mobile?96:76
+  retangulo(px,py,372,58,4,'rgba(5,9,15,.74)');retangulo(px,py,4,58,2,'#ffc414')
+  rotulo(c.titulo,px+16,py+22,13,'#ffc414');rotulo(c.objetivo,px+16,py+45,15)
+  if(c.tempo>=0){
+   const s=Math.ceil(c.tempo)
+   textoVice(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),px+362,py+23,18,s<30?'#ff5252':'white','right')
+  }
+ }
+ if(c.fase===1||c.fase===2){
+  textoVice(c.fase===1?'POLÍCIA: ENCOSTA AÍ!':'REVISTA',640,214,34,'#8ad4ff','center',true)
+  textoVice(c.fase===1?'Pare em '+Math.ceil(c.espera)+' s ou fuja':'Fique parado • '+Math.ceil(c.espera)+' s',640,246,19,'white','center')
+ }
+ if(c.texto){
+  const alfa=Math.max(0,Math.min(1,c.resta))
+  if(c.cartaz)textoVice(c.cartaz,640,310,44,'#ffc414','center',true,alfa)
+  textoVice(c.texto,640,c.cartaz?348:600,21,'white','center',false,alfa)
+ }
+}
+// Partida solo guardada neste navegador.
+const chavePartida='grb-partida'
+let marcaSalva='',proximoSalvo=0
+function partidaSalva(){
+ try{const s=localStorage.getItem(chavePartida);return s?.startsWith('GRB ')?s:''}catch{return ''}
+}
+function salvarPartida(forcar=false){
+ if(!rodando||ws||rede||!jogo)return
+ const agora=performance.now(),marca=carreira.saldo+' '+carreira.missao+' '+totalEntregas
+ if(!forcar&&marca===marcaSalva&&agora<proximoSalvo)return
+ const dados=jogo.UTF8ToString(jogo._salvar())
+ if(!dados)return
+ try{localStorage.setItem(chavePartida,dados)}catch{}
+ marcaSalva=marca;proximoSalvo=agora+30000
+}
+let totalEntregas=0
 let telefone=false,cena=false,pausado=false,arma=false,sens=50
 try{sens=Number(localStorage.getItem('santos-sens'))||50}catch{}
 
@@ -428,12 +480,14 @@ function iconeArmaWeb(id,x,y){
  ctx.restore()
 }
 function painel(dados){
- const [info,bairro,rua,msg,...outros]=dados.split('\n')
+ const [info,bairro,rua,msg,eco,...outros]=dados.split('\n')
+ lerCarreira(eco)
  const v=info.split(' ')
  const [x,y,a,speed,car,hp,score,modeloCarro,capArma,tempoJogo,map,pause,hide,gun,mun,mute,shot,hit,reload,bx,by]=v.map(Number)
  posicaoJogador={x,y}
  carregarEntorno(x,y)
  const [bike,servico,fone,topo,ativo,retirado,total,tx,ty,fala,offset,balcao]=v.slice(23,35).map(Number)
+ totalEntregas=total
  const bus=v[35],porta=+v[36],linha=v[37],ocupado=+v[39],observando=+v[40],online=+v[42],carona=+(v[43]||-1),caronaPerto=+(v[44]||-1)
  const cenaTipo=Number(v[45]||0)
  if(audio&&servico&&ativo&&!retirado&&Math.hypot(x-tx,y-ty)<140){
@@ -477,7 +531,10 @@ function painel(dados){
  el('equipar').textContent=!gun?'Arma':gun===6?'Guardar':'Trocar'
  el('recarregar').hidden=!arma||modo!=='pe'
  document.querySelector('[data-key="m"]').hidden=dentro
- for(const k of ['Tab','l'])document.querySelector('[data-key="'+k+'"]').hidden=dentro||!servico
+ const botaoL=document.querySelector('[data-key="l"]'),lanche=dentro&&msg.includes('lanche')
+ document.querySelector('[data-key="Tab"]').hidden=dentro||!servico
+ botaoL.hidden=!lanche&&(dentro||!servico)
+ botaoL.textContent=lanche?'Lanche':carreira.perto&&!carreira.suspensa?'Chamar':'Pedido'
  el('voltar').hidden=!(emMapa||pause||telefone)
  if(emMapa&&!regiao.src)regiao.src='dados/regiao.png'
  sincronizarFala(mute||pause||fala<0?-1:fala+cenaTipo*falas.length,offset)
@@ -540,6 +597,11 @@ function painel(dados){
   const px=ox+x*k+dx*fator,py=oy+y*k+dy*fator
   ponto(px,py,7,'white');ponto(px,py,5,+v[i+3]&&performance.now()%600<300?'#f34248':'#3384ff')
  }
+ if(!online&&carreira.alvo){
+  const f=map?1:Math.min(1,88/Math.max(1,k*Math.hypot(carreira.x-x,carreira.y-y)))
+  const px=ox+(x+(carreira.x-x)*f)*k,py=oy+(y+(carreira.y-y)*f)*k
+  ponto(px,py,9,'#080d14');ponto(px,py,7,'#ffc414');ponto(px,py,2.5,'#080d14')
+ }
  if(ativo&&servico){
   const f=map?1:Math.min(1,88/Math.max(1,k*Math.hypot(tx-x,ty-y)))
   const px=ox+(x+(tx-x)*f)*k,py=oy+(y+(ty-y)*f)*k
@@ -586,12 +648,12 @@ function painel(dados){
    const txtMun=reload>0?'RECARGA':mun+'-'+(capArma||mun)
    textoVice(txtMun,wx+ww/2,wy+wh-8,reload>0?12:14,'white','center')
   }
-  const minTot=(16*60+Math.floor(tempoJogo||0))%(24*60)
+  const minTot=(inicioRelogio+Math.floor(tempoJogo||0))%(24*60)
   const hh=String(Math.floor(minTot/60)).padStart(2,'0'),mm=String(minTot%60).padStart(2,'0')
-  textoVice(['SÁB','DOM','SEG','TER','QUA','QUI','SEX'][Math.floor((960+tempoJogo)/1440)%7],1151,46,15,'#8ad4ff','right')
+  textoVice(['SÁB','DOM','SEG','TER','QUA','QUI','SEX'][Math.floor((inicioRelogio+tempoJogo)/1440)%7],1151,46,15,'#8ad4ff','right')
   textoVice(hh+':'+mm,1248,47,26,'#8ad4ff','right')
-  const grana=Math.max(0,Math.min(99999999,online?score*100:total*25))
-  textoVice('$'+String(grana).padStart(8,'0'),1248,76,26,'#47d16c','right')
+  const grana=Math.max(0,Math.min(99999999,score*100))
+  textoVice(online?'$'+String(grana).padStart(8,'0'):reais(carreira.saldo),1248,76,26,!online&&carreira.saldo<0?'#ff5252':'#47d16c','right')
   const corVida=hp<35?'#ff2e43':'#ff66a3'
   textoVice('♥ '+String(Math.max(0,hp)).padStart(3,'0'),1248,105,26,corVida,'right')
   const est=online?0:nivel
@@ -621,7 +683,8 @@ function painel(dados){
  let dica=''
  if(msg)dica=mobile?msg.replace(/^Espaço • /,'Pular • '):msg
  else if(!mobile){
-  if(servico&&ativo&&retirado&&Math.hypot(tx-x,ty-y)<5)
+  if(carreira.perto)dica=carreira.suspensa?'Pressione L para pegar uma entrega por fora':'Pressione L para chamar para o breque'
+  else if(servico&&ativo&&retirado&&Math.hypot(tx-x,ty-y)<5)
    dica=bike?'Pare e pressione Enter para descer':Math.hypot(tx-x,ty-y)>2?'Aproxime-se do cliente':'Pressione L para entregar o pacote'
   else if(balcao)
    dica=bike?'Pare e pressione Enter para descer da '+nomeMont:'Pressione L para receber o pacote'
@@ -641,6 +704,7 @@ function painel(dados){
   retangulo(hx,hy,4,44,2,'#ff73b3')
   rotulo(dica,hx+16,hy+28,dica.length>42?14:16,'white','left')
  }
+ if(!online&&!pause&&hp)painelCarreira(mobile)
  if(topo<735&&servico)app(x,y,v)
 
  for(const item of outros)if(item){
@@ -663,10 +727,10 @@ function painel(dados){
   retangulo(0,0,1280,720,0,'rgba(5,9,16,.68)')
   retangulo(415,196,450,328,12,'rgba(9,18,29,.94)')
   ctx.strokeStyle='#ff73b3';ctx.lineWidth=2;ctx.strokeRect(415,196,450,328)
-  textoVice('SANTOS 3D',640,254,36,'#ff7bb8','center',true)
+  textoVice('GRB',640,254,36,'#ff7bb8','center',true)
   rotulo('Esc   Continuar',640,306,18,'white','center')
   rotulo('M   Mapa     •     Tab   Celular iFuck',640,344,17,'white','center')
-  rotulo('1 / 2 / 7   Armas     •     0   Guardar     •     R   Recarregar',640,380,15,'white','center')
+  rotulo('1 / 2 / 7   Armas     •     0   Guardar     •     R   Recarregar     •     Z   Agachar',640,380,15,'white','center')
   rotulo('R (na pausa)   Reiniciar     •     V   Som',640,416,17,'white','center')
   rotulo('−   Sensibilidade do mouse   '+sens+'%   +',640,456,16,'#62f5d6','center')
   rotulo('© OpenStreetMap contributors • Google Open Buildings V3',640,498,12,'#bed0d9','center')
@@ -674,11 +738,42 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
+const VERSAO='22'
+let inicioRelogio=0,dadosCidade=null
+// Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
+// arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
+async function baixar(nome){
+ const r=await fetch(nome+'?v='+VERSAO)
+ if(!r.ok||!r.body)throw Error('Não foi possível baixar os dados da cidade.')
+ const total=Number(r.headers.get('Content-Length')),leitor=r.body.getReader(),blocos=[]
+ let lido=0
+ for(;;){
+  const {done,value}=await leitor.read()
+  if(done)break
+  blocos.push(value);lido+=value.length
+  if(total>=lido)el('carregandoCidade').textContent='Carregando a cidade… '+Math.floor(lido*100/total)+'%'
+ }
+ return new Blob(blocos)
+}
+function carregarDados(){
+ return dadosCidade||=(async()=>{
+  if(window.DecompressionStream)try{
+   const b=await baixar('motor.data.gz'),marca=new Uint8Array(await b.slice(0,2).arrayBuffer())
+   // Alguns servidores já entregam o arquivo aberto.
+   return marca[0]===31&&marca[1]===139?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()
+  }catch(e){console.info('Usando os dados sem compressão.')}
+  return (await baixar('motor.data')).arrayBuffer()
+ })().catch(e=>{dadosCidade=null;throw e})
+}
+async function criarMotor(){
+ const dados=await carregarDados()
+ return Santos3D({canvas,locateFile:nome=>nome+'?v='+VERSAO,getPreloadedPackage:()=>dados})
+}
 async function preparar(){
  if(jogo)return
- const m=await Santos3D({canvas,locateFile:nome=>nome+'?v=17.11'})
+ const m=await criarMotor()
  if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
- jogo=m;m._ajustar(sens)
+ jogo=m;m._ajustar(sens);inicioRelogio=m._minutoInicial()
  pacote=m.cwrap('receber','number',['string'])
 }
 function passo(tempo){
@@ -693,7 +788,7 @@ function passo(tempo){
  const larguraFinal=Math.round(alvo*escala),alturaFinal=Math.round(altura*escala)
  if(canvas.width!==larguraFinal||canvas.height!==alturaFinal){canvas.width=larguraFinal;canvas.height=alturaFinal}
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
- painel(dados)
+ painel(dados);salvarPartida()
  const saida=jogo.UTF8ToString(jogo._enviar())
  if(saida&&rede)rede.enviar(saida)
  else if(saida&&ws?.bufferedAmount<16384)enviar(saida)
@@ -740,7 +835,7 @@ function ativarSom(){
 for(const evento of ['pointerdown','keydown'])window.addEventListener(evento,()=>{
  if(rodando)ativarSom()
 },{capture:true})
-async function entrar(solo,criar=false){
+async function entrar(solo,criar=false,salva=''){
  if(carregando||rodando)return
  carregando=el('criar').disabled=el('iniciar').disabled=el('solo').disabled=true
  el('menuPrincipal').disabled=true
@@ -749,7 +844,13 @@ async function entrar(solo,criar=false){
  try{
   await preparar()
   jogo._sessao()
-  if(solo)return exibir(true)
+  if(solo){
+   const voltou=salva&&jogo.cwrap('restaurar','number',['string'])(salva)
+   marcaSalva='';proximoSalvo=0
+   exibir(true)
+   if(salva&&!voltou)aviso('A partida salva não pôde ser lida. Começamos uma nova.')
+   return
+  }
   apelido=el('nome').value
  aparencia=Number(el('aparencia').value)
   el('erro').textContent='Conectando à sala…'
@@ -781,23 +882,26 @@ el('convite').onclick=async()=>{
  try{await navigator.clipboard.writeText(link.href);aviso('Link de convite copiado')}
  catch{prompt('Copie o convite',link.href)}
 }
-el('solo').onclick=()=>entrar(true)
+// Quem volta do multiplayer continua a partida salva em vez de apagá-la.
+el('solo').onclick=()=>entrar(true,false,partidaSalva())
 el('sair').onclick=()=>{
  if(ws){desligar();ws.close(1000,'Você saiu da sala.')}
  else {
+  salvarPartida(true)
   if(document.fullscreenElement)document.exitFullscreen()
   finalizar('O microfone começa desligado.')
  }
 }
 el('tela').onclick=()=>document.fullscreenElement?document.exitFullscreen():el('sala').requestFullscreen?.()
-const codigos={Atirar:7,Tab:9,Control:17,Enter:13,Shift:16,Escape:27,Space:32,ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100}
+const codigos={Atirar:7,Tab:9,z:17,Enter:13,Shift:16,Escape:27,Space:32,ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100}
 function tecla(k,on){
  if(!rodando||on===pressionadas.has(k))return
  if(on)pressionadas.add(k);else pressionadas.delete(k)
  jogo._tecla(codigos[k]??k.charCodeAt(0),Number(on))
 }
 function teclado(e){
- if(!rodando||e.metaKey||e.altKey)return
+ // Ctrl fica com o navegador. Agachar usa Z, para Ctrl+W não fechar a aba durante o jogo.
+ if(!rodando||e.metaKey||e.altKey||(e.ctrlKey&&e.type==='keydown'))return
  if(e.type==='keydown'&&e.code==='KeyT'&&!e.repeat&&!el('voz').hidden){e.preventDefault();el('voz').click();return}
  if(['Minus','Equal','NumpadAdd','NumpadSubtract'].includes(e.code)&&!e.ctrlKey){
   if(e.type==='keydown'){
@@ -808,13 +912,13 @@ function teclado(e){
   return
  }
  const k=e.code==='Space'?'Space':e.key.length===1?e.key.toLowerCase():e.key
- if(!/^(?:[a-z0124567]|Arrow(Up|Down|Left|Right)|Shift|Enter|Escape|Space|Tab|Control)$/.test(k))return
+ if(!/^(?:[a-z0124567]|Arrow(Up|Down|Left|Right)|Shift|Enter|Escape|Space|Tab)$/.test(k))return
  e.preventDefault();tecla(k,e.type==='keydown')
 }
 window.addEventListener('keydown',teclado)
 window.addEventListener('keyup',teclado)
 window.addEventListener('blur',()=>{soltarToques();for(const k of pressionadas)tecla(k,false)})
-window.addEventListener('pagehide',()=>{desligar();rede?.fechar();ws?.close()})
+window.addEventListener('pagehide',()=>{salvarPartida(true);desligar();rede?.fechar();ws?.close()})
 canvas.oncontextmenu=e=>e.preventDefault()
 const arrastos=new Map()
 function pulsar(k){tecla(k,true);tecla(k,false)}
@@ -862,7 +966,7 @@ stick.onpointerdown=e=>{e.preventDefault();if(sticks.size)return;stick.setPointe
 stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
-canvas.addEventListener('webglcontextlost',()=>location.reload())
+canvas.addEventListener('webglcontextlost',()=>{salvarPartida(true);location.reload()})
 let modoAtual=''
 const botoes=new Map()
 function soltarBotao({pointerId}){
@@ -878,7 +982,7 @@ function soltarToques(){
  if(arrastos.size)jogo._orbitar(0)
  arrastos.clear()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)soltarToques()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){salvarPartida(true);soltarToques()}})
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
   e.preventDefault()
@@ -901,14 +1005,20 @@ if(codigoValido.test(codigoConvite)){
 
 // O cartaz é estático. O primeiro quadro 3D só é solicitado ao iniciar a partida.
 const botoesMenu=[...el('opcoes').querySelectorAll('button')]
-let indiceMenu=0
+let indiceMenu=1,apagarSalva=false
 function destacar(i){
  indiceMenu=i
  botoesMenu.forEach((b,j)=>b.classList.toggle('ativo',j===i))
 }
+function prepararContinuar(){
+ const existe=!!partidaSalva()
+ el('continuar').hidden=!existe;el('cartaz').classList.toggle('salva',existe)
+ apagarSalva=false;el('novo').firstElementChild.textContent='Novo jogo'
+ destacar(existe?0:1)
+}
 function mostrarMenu(){
  if(carregando)return
- mostrarSensibilidade()
+ mostrarSensibilidade();prepararContinuar()
  el('inicio').hidden=true
  el('capa').hidden=false
  botoesMenu[indiceMenu].focus({preventScroll:true})
@@ -921,8 +1031,18 @@ for(const [i,b] of botoesMenu.entries()){
   el('detalhe').scrollTop=0
  }
 }
+el('continuar').onclick=()=>{
+ if(carregando)return
+ el('carregandoCidade').hidden=false
+ entrar(true,false,partidaSalva())
+}
 el('novo').onclick=()=>{
  if(carregando)return
+ // A partida nova substitui a salva. O segundo clique confirma.
+ if(partidaSalva()&&!apagarSalva){
+  apagarSalva=true;el('novo').firstElementChild.textContent='Apagar a salva?'
+  return
+ }
  el('carregandoCidade').hidden=false
  entrar(true)
 }
@@ -953,9 +1073,14 @@ window.addEventListener('keydown',e=>{
  }
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
   e.preventDefault()
-  botoesMenu[(indiceMenu+(e.key==='ArrowDown'?1:-1)+botoesMenu.length)%botoesMenu.length].focus()
+  const passoMenu=e.key==='ArrowDown'?1:-1
+  let proximo=indiceMenu
+  do proximo=(proximo+passoMenu+botoesMenu.length)%botoesMenu.length
+  while(botoesMenu[proximo].hidden)
+  botoesMenu[proximo].focus()
  }else if(e.key==='Enter'||e.key===' '){
   e.preventDefault()
   if(!e.repeat)botoesMenu[indiceMenu].click()
  }
 })
+if(!codigoValido.test(codigoConvite))prepararContinuar()
