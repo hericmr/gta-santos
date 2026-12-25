@@ -140,3 +140,6 @@ select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid
 @media(min-aspect-ratio:3/5) and (max-aspect-ratio:4/3){
  #cartaz:before{background-position:center,right top;background-size:auto,max(118dvh,170vw) auto}
 }
+/* Aviso após recarregar por erro: faixa no topo, sem tapar os botões do menu. */
+#carregandoCidade.aviso{inset:0 0 auto;width:auto;height:auto;transform:none;display:block;padding:14px 16px;text-align:center;font-size:17px;background:#0c050be6;pointer-events:none}
+#carregandoCidade.aviso[hidden]{display:none}

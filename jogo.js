@@ -120,6 +120,29 @@ function ambienteCidade(){
  const volumes=new Float32Array(jogo.HEAPU8.buffer,p,camadasCidade.length)
  camadasCidade.forEach((g,i)=>g.gain.setTargetAtTime(volumes[i],audio.currentTime,.085))
 }
+// Passos, batida e freada usam as amostras do motor (mecanica/efeitos.h).
+const duracaoEfeito=[1920,11200,32000]
+let sonsEfeito
+function efeitosJogador(){
+ if(!jogo?._volumesEfeitos)return
+ const p=jogo._volumesEfeitos(),v=Array.from(new Float32Array(jogo.HEAPU8.buffer,p,3))
+ if(!audio)return
+ if(sonsEfeito?.audio!==audio){
+  const amostras=duracaoEfeito.map((n,k)=>{
+   const q=jogo._amostrasEfeito(k),b=audio.createBuffer(1,n,16000)
+   b.getChannelData(0).set(new Float32Array(jogo.HEAPU8.buffer,q,n));return b
+  })
+  const pneu=audio.createBufferSource(),ganho=audio.createGain()
+  ganho.gain.value=0;pneu.buffer=amostras[2];pneu.loop=true
+  pneu.connect(ganho).connect(audio.destination);pneu.start()
+  sonsEfeito={audio,amostras,ganho}
+ }
+ sonsEfeito.ganho.gain.setTargetAtTime(v[2]*.3,audio.currentTime,.03)
+ for(const [k,nivel] of [[0,.22],[1,.75]])if(v[k]){
+  const s=audio.createBufferSource(),g=audio.createGain()
+  s.buffer=sonsEfeito.amostras[k];g.gain.value=v[k]*nivel;s.connect(g).connect(audio.destination);s.start()
+ }
+}
 let sirene,ganhoSirene
 function efeitos(f,tiro,alarme){
  if(!audio)return
@@ -286,10 +309,8 @@ const falas=[
 const convite=[
  ["Você sai às quatro, né?", "Bora pro Cine Arte mais tarde?"],
  ["Saio às quatro. Mas e aí, qual é o filme", "que tá passando lá?"],
- ["Dependendo do que for, topo até se eu tiver", "que contar moeda pra pagar a meia."],
  ["Ih, nem vi direito... mas acho que tá passando", "Mocambinho, o Filme."],
- ["Mocambinho? Sério isso? Que ótima desculpa", "pra gente não olhar pra tela. Fechado."],
- ["Às 16h20 na praça — mas antes a gente fuma", "um baseado pra entrar no clima."],
+ ["Fechado. Às 16h20 na praça — mas antes", "a gente fuma um baseado pra entrar no clima."],
  ["Se depender de mim, a gente nem lembra", "que o filme começou."]
 ]
 const vozesMac=[]
@@ -298,7 +319,7 @@ async function carregarFalas(inicio){
  const contexto=audio
  for(let i=inicio;i<inicio+5&&contexto===audio;i++){
   try{
-   const resposta=await fetch('dados/mac-'+i+'.wav?v=11')
+   const resposta=await fetch('dados/mac-'+i+'.wav?v=12')
    const buffer=await contexto.decodeAudioData(await resposta.arrayBuffer())
    if(audio===contexto)vozesMac[i]=buffer
   }catch{console.warn('Fala indisponível',i)}
@@ -738,7 +759,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='22'
+const VERSAO='25'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
 // arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
@@ -776,8 +797,21 @@ async function preparar(){
  jogo=m;m._ajustar(sens);inicioRelogio=m._minutoInicial()
  pacote=m.cwrap('receber','number',['string'])
 }
+// Um erro do motor deixa a memória dele inutilizável. Recarregue a página e
+// ofereça a partida salva, em vez de deixar a imagem parada sem explicação.
+const chaveRecuperar='grb-recuperar'
+function recuperar(erro){
+ console.error('Motor interrompido',erro)
+ const online=!!(ws||rede)
+ rodando=false
+ try{sessionStorage.setItem(chaveRecuperar,online?'sala':'solo')}catch{}
+ location.reload()
+}
 function passo(tempo){
  if(!rodando)return
+ try{avancarQuadro(tempo)}catch(e){recuperar(e)}
+}
+function avancarQuadro(tempo){
  medirQuadro(tempo,tempo-anterior)
  const dt=Math.min(.1,(tempo-anterior)/1000);anterior=tempo
  const w=canvas.clientWidth||960
@@ -788,7 +822,7 @@ function passo(tempo){
  const larguraFinal=Math.round(alvo*escala),alturaFinal=Math.round(altura*escala)
  if(canvas.width!==larguraFinal||canvas.height!==alturaFinal){canvas.width=larguraFinal;canvas.height=alturaFinal}
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
- painel(dados);salvarPartida()
+ painel(dados);efeitosJogador();salvarPartida()
  const saida=jogo.UTF8ToString(jogo._enviar())
  if(saida&&rede)rede.enviar(saida)
  else if(saida&&ws?.bufferedAmount<16384)enviar(saida)
@@ -840,6 +874,8 @@ async function entrar(solo,criar=false,salva=''){
  carregando=el('criar').disabled=el('iniciar').disabled=el('solo').disabled=true
  el('menuPrincipal').disabled=true
  el('erro').textContent='Carregando a cidade em 3D…'
+ el('carregandoCidade').className=''
+ el('carregandoCidade').textContent='Carregando a cidade…'
  if(!solo)ativarSom()
  try{
   await preparar()
@@ -966,7 +1002,10 @@ stick.onpointerdown=e=>{e.preventDefault();if(sticks.size)return;stick.setPointe
 stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
 function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);for(const k of ['w','a','s','d'])tecla(k,false);nub.style.transform=''}
 stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
-canvas.addEventListener('webglcontextlost',()=>{salvarPartida(true);location.reload()})
+canvas.addEventListener('webglcontextlost',()=>{
+ try{salvarPartida(true)}catch{}
+ recuperar('Contexto gráfico perdido')
+})
 let modoAtual=''
 const botoes=new Map()
 function soltarBotao({pointerId}){
@@ -1084,3 +1123,13 @@ window.addEventListener('keydown',e=>{
  }
 })
 if(!codigoValido.test(codigoConvite))prepararContinuar()
+try{
+ const parou=sessionStorage.getItem(chaveRecuperar)
+ sessionStorage.removeItem(chaveRecuperar)
+ if(parou&&!el('capa').hidden){
+  el('carregandoCidade').textContent=parou==='sala'?'O jogo parou por um erro. Entre na sala novamente.':
+   partidaSalva()?'O jogo parou por um erro. Continue da última partida salva.':'O jogo parou por um erro. Comece um novo jogo.'
+  el('carregandoCidade').className='aviso'
+  el('carregandoCidade').hidden=false
+ }
+}catch{}
