@@ -66,3 +66,14 @@ cone 2025.64 4863.27 0.000
 cone 2017.31 4855.91 0.000
 tenda 736.32 4323.11 0.166
 tenda 732.46 4329.72 0.000
+versao maclixo-praia 2 1 2926.07 5538.12 40.70 1.00 original Versão 2
+versao estatua-de-iemanja-rainha-do-mar 2 0 3198.89 6017.61 118.90 1.00 original Versão 2
+versao aquario-municipal 2 0 3252.66 6137.32 -13.10 1.00 original Versão 2
+versao estadio-urbano-caldeira-vila-belmiro 2 1 138.43 2225.88 37.60 1.00 original Versão 2
+versao escultura-100-anos-da-imigracao-japonesa 2 1 -973.12 4567.89 90.20 1.55 original Versão 2
+versao fonte-do-sapo 2 1 2751.45 5478.95 -132.90 1.00 original Versão 2
+nota 546.15 4270.16 esse local é uma estrutura semelhante ao cine arte
+nota -209.60 4183.54 estrutura semelhante ao cinearte mas é uma escola de surf
+nota -1137.84 4196.20 estrutura semelhante ao cine arte
+nota 3139.69 5912.78 estrutura semelhante ao cine arte - posto de bombeiro
+nota 1682.98 4689.82 estrutura semelhante ao cinearte e a biblioteca mario faria - gibiteca

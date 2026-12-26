@@ -52,3 +52,8 @@ Overture Maps Foundation, tema Buildings, ODbL 1.0.
 https://docs.overturemaps.org/attribution/
 Contornos recortados e divididos. Os que faltavam em todas as bases foram
 traçados sobre o Open Buildings 2.5D Temporal.
+
+Satélite CBERS-4A/WPM, INPE, CC BY 4.0.
+https://data.inpe.br/
+Cenas de 2024-05-29 e 2026-01-08, usadas só para conferir a posição de praças,
+caminhos e copas. As imagens não fazem parte do jogo.
