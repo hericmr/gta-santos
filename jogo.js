@@ -7,8 +7,13 @@ function enviar(msg){if(ws?.readyState===1)ws.send(msg)}
 let relogio
 const medirDesempenho=new URLSearchParams(location.search).has('desempenho')
 // Ajusta só a cena 3D. HUD, toque e física mantêm suas coordenadas.
+// Aberto pelo editor de mapa: ?testar=x,y começa ali, com os ajustes guardados neste navegador.
+const testeMapa=/^(-?[0-9.]+),(-?[0-9.]+)$/.exec(new URLSearchParams(location.search).get('testar')||'')
+// ?monumento=nome&versao=n, junto com testar, mostra a barra que troca as versões sem sair do lugar.
+const testeMonumento=testeMapa?new URLSearchParams(location.search).get('monumento')||'':''
+let versaoVista=Number(new URLSearchParams(location.search).get('versao'))||1
 const resolucaoFixa=new URLSearchParams(location.search).has('resolucaoFixa')
-let escala3D=1,inicioMedicao=0,quadrosMedidos=0,lentas=0,rapidas=0
+let escala3D=1,inicioMedicao=0,quadrosMedidos=0,lentas=0,rapidas=0,teto=1,subiuEm=-1e9,leve=false
 const tempos=[]
 function medirQuadro(tempo,intervalo){
  if(document.hidden||intervalo>500||!inicioMedicao){
@@ -29,12 +34,29 @@ function medirQuadro(tempo,intervalo){
  }
  inicioMedicao=tempo;quadrosMedidos=0
  if(resolucaoFixa||pausado||emMapa){lentas=rapidas=0;return}
- lentas=fps<32?lentas+1:0
- rapidas=fps>52?rapidas+1:0
- if(lentas>=2||rapidas>=5){
-  escala3D=Math.max(.7,Math.min(1,escala3D+(lentas>=2?-.1:.1)))
+ lentas=fps<40?lentas+1:0
+ rapidas=fps>55?rapidas+1:0
+ if(lentas>=2){
+  // Se subir a resolução foi o que deixou lento, não tenta de novo por um minuto.
+  if(tempo-subiuEm<9000)teto=Math.max(.5,escala3D-.1)
+  if(escala3D>.5)escala3D=Math.max(.5,escala3D-(fps<22?.25:.1))
+  else if(!leve){leve=true;jogo._economizar(1)}
+  lentas=rapidas=0
+ }else if(rapidas>=5){
+  if(tempo-subiuEm>60000)teto=1
+  if(escala3D<teto){escala3D=Math.min(teto,escala3D+.1);subiuEm=tempo}
   lentas=rapidas=0
  }
+}
+// Sem aceleração gráfica o navegador desenha tudo pelo processador.
+function semPlacaDeVideo(){
+ const gl=document.createElement('canvas').getContext('webgl2')
+ if(!gl)return false
+ const info=gl.getExtension('WEBGL_debug_renderer_info')
+ const nome=String(gl.getParameter(info?info.UNMASKED_RENDERER_WEBGL:gl.RENDERER))
+ gl.getExtension('WEBGL_lose_context')?.loseContext()
+ if(medirDesempenho)console.info('Santos3D vídeo:',nome)
+ return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(nome)
 }
 function aviso(texto){
  el('aviso').textContent=texto
@@ -375,7 +397,7 @@ function app(x,y,v){
  rotulo(new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),37,34,13)
  for(let n=0;n<4;n++)retangulo(222+5*n,31-2*n,3,4+2*n,1,'white')
  retangulo(249,25,19,10,3,'white');retangulo(269,28,2,4,1,'white')
- ctx.font='italic 900 33px system-ui';ctx.fillText('iFuck',30,85)
+ ctx.font='italic 900 33px system-ui';ctx.fillText('iFoda',30,85)
  ctx.beginPath();ctx.moveTo(44,90);ctx.quadraticCurveTo(60,104,76,90);ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke()
  rotulo('ENTREGADOR',134,82,12);ponto(260,70,16,'#b31130');rotulo('×',260,77,23,'white','center')
  const ox=152-(tx-x)*k/2,oy=212-(ty-y)*k/2
@@ -417,7 +439,8 @@ function lerCarreira(linha){
 function painelCarreira(mobile){
  const c=carreira
  if(c.titulo&&!telefone){
-  const px=mobile?454:26,py=mobile?96:76
+  // No celular, fica logo abaixo dos atalhos, que têm altura mínima em pixels.
+  const px=mobile?454:26,py=mobile?Math.max(96,18+720*48/(canvas.clientHeight||360)):76
   retangulo(px,py,372,58,4,'rgba(5,9,15,.74)');retangulo(px,py,4,58,2,'#ffc414')
   rotulo(c.titulo,px+16,py+22,13,'#ffc414');rotulo(c.objetivo,px+16,py+45,15)
   if(c.tempo>=0){
@@ -442,7 +465,7 @@ function partidaSalva(){
  try{const s=localStorage.getItem(chavePartida);return s?.startsWith('GRB ')?s:''}catch{return ''}
 }
 function salvarPartida(forcar=false){
- if(!rodando||ws||rede||!jogo)return
+ if(!rodando||ws||rede||!jogo||testeMapa)return
  const agora=performance.now(),marca=carreira.saldo+' '+carreira.missao+' '+totalEntregas
  if(!forcar&&marca===marcaSalva&&agora<proximoSalvo)return
  const dados=jogo.UTF8ToString(jogo._salvar())
@@ -454,7 +477,7 @@ let totalEntregas=0
 let telefone=false,cena=false,pausado=false,arma=false,sens=50
 try{sens=Number(localStorage.getItem('santos-sens'))||50}catch{}
 
-let emMapa=false,ultimoBairro='',ultimoVeiculo='',veiculoMostrado='',ateBairro=0,ateVeiculo=0
+let emMapa=false,ultimoBairro='',ultimoVeiculo='',veiculoMostrado='',ultimaRua='',ateBairro=0,ateVeiculo=0,ateRua=0
 function nomeVeiculoWeb(car,modelo,bike,tipoBike,bus){
  if(car){
   switch(modelo){
@@ -516,6 +539,12 @@ function iconeArmaWeb(id,x,y){
  }
  ctx.restore()
 }
+// Troca o texto e o ícone só quando mudam, porque o painel roda a cada quadro.
+function rotularBotao(b,texto,icone){
+ const s=b.querySelector('span'),u=b.querySelector('use')
+ if(s.textContent!==texto)s.textContent=texto
+ if(icone&&u.getAttribute('href')!=='#i-'+icone)u.setAttribute('href','#i-'+icone)
+}
 function painel(dados){
  const [info,bairro,rua,msg,eco,...outros]=dados.split('\n')
  lerCarreira(eco)
@@ -543,7 +572,7 @@ function painel(dados){
  botaoFT.dataset.key='4'
  if(ft>=0){
   const rotuloFT=['Giroflex','Sirene','Desligar'][ft]
-  if(botaoFT.textContent!==rotuloFT)botaoFT.textContent=rotuloFT
+  rotularBotao(botaoFT,rotuloFT)
  }
  const botaoCam=document.querySelector('[data-key="c"]')
  if(botaoCam)botaoCam.hidden=!(car||carona>=0||observando)
@@ -552,26 +581,33 @@ function painel(dados){
  el('hud').classList.toggle('menu',menu)
  el('toque').hidden=menu
  el('toque').classList.toggle('veiculo',veiculo)
- el('direcao').hidden=el('pedais').hidden=!veiculo
+ const dentro=msg.includes('Enter para sair'),aPe=modo==='pe'&&!dentro
+ el('volante').hidden=el('acelerar').hidden=el('mobile-brake').hidden=!veiculo
  el('joystick').hidden=veiculo||passageiro
- el('mobile-brake').ariaLabel='Frear e dar ré'
- const dentro=msg.includes('Enter para sair')
- el('mobile-enter').textContent=dentro?'Sair':msg.startsWith('Enter para entrar')?'Entrar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4||ocupado===2?'Roubar':acaoBike>0?'Montar':'Entrar'
- el('mobile-run').hidden=!!(car||passageiro)
- el('mobile-run').textContent=bike?'Sprint':'Correr'
+ const acao=dentro?'Sair':msg.startsWith('Enter para entrar')?'Entrar':carona>=0||car?'Sair':bike?'Descer':bus!=='-'?(porta?'Descer':'Parada'):caronaPerto>=0?'Carona':acaoBike>=4||ocupado===2?'Roubar':acaoBike>0?'Montar':'Entrar'
+ rotularBotao(el('mobile-enter'),acao)
+ // Acende quando o motor indica algo ao alcance.
+ el('mobile-enter').classList.toggle('destaque',modo==='pe'&&(acao!=='Entrar'||msg.startsWith('Enter')||ocupado>0||linha!=='-'))
+ el('mobile-run').hidden=!bike
  el('mobile-action').hidden=dentro||!!bike||passageiro
- el('mobile-action').dataset.key=arma?'Atirar':'Space'
- el('mobile-action').textContent=arma?'Atirar':car?'Freio':'Pular'
- el('soco').hidden=el('chute').hidden=dentro||modo!=='pe'||arma||!!online
- el('agachar').hidden=el('equipar').hidden=dentro||modo!=='pe'
- el('equipar').dataset.key='7'
- el('equipar').textContent=!gun?'Arma':gun===6?'Guardar':'Trocar'
- el('recarregar').hidden=!arma||modo!=='pe'
+ rotularBotao(el('mobile-action'),car?'Drift':'Pular',car?'freio':'pular')
+ // O mesmo lugar do polegar ataca: soca de mãos vazias e atira com a arma.
+ el('atacar').hidden=!aPe||(!arma&&!!online)
+ // Sem ataque na sala, Pular ocupa o lugar principal.
+ el('toque').classList.toggle('semAtaque',aPe&&el('atacar').hidden)
+ el('atacar').dataset.key=arma?'Atirar':'5'
+ rotularBotao(el('atacar'),arma?'Atirar':'Soco',arma?'mira':'soco')
+ el('atirar-esquerda').hidden=!aPe||!arma
+ el('chute').hidden=!aPe||arma||!!online
+ el('agachar').hidden=el('equipar').hidden=!aPe
+ rotularBotao(el('equipar'),!gun?'Arma':gun===6?'Guardar':'Trocar')
+ el('recarregar').hidden=!arma||!aPe
+ for(const b of travados)if(b.hidden)destravar(b)
  document.querySelector('[data-key="m"]').hidden=dentro
  const botaoL=document.querySelector('[data-key="l"]'),lanche=dentro&&msg.includes('lanche')
  document.querySelector('[data-key="Tab"]').hidden=dentro||!servico
  botaoL.hidden=!lanche&&(dentro||!servico)
- botaoL.textContent=lanche?'Lanche':carreira.perto&&!carreira.suspensa?'Chamar':'Pedido'
+ rotularBotao(botaoL,lanche?'Lanche':carreira.perto&&!carreira.suspensa?'Chamar':'Pedido')
  el('voltar').hidden=!(emMapa||pause||telefone)
  if(emMapa&&!regiao.src)regiao.src='dados/regiao.png'
  sincronizarFala(mute||pause||fala<0?-1:fala+cenaTipo*falas.length,offset)
@@ -580,6 +616,8 @@ function painel(dados){
  efeitos(!mute&&!pause&&!map&&hp&&(car||(bike&&tipoBike===2))?(bike?68+Math.abs(speed)*4.2:42+Math.abs(speed)*3.6):0,shot,(ft===2||alarme)&&!mute&&!pause&&!map&&hp)
  const agora=performance.now()/1000
  if(bairro&&bairro!==ultimoBairro){ultimoBairro=bairro;ateBairro=agora+3.8}
+ // Com o celular aberto o nome não aparece, então a troca de rua espera ele fechar.
+ if(!telefone&&rua!==ultimaRua){ultimaRua=rua;ateRua=rua?agora+3.8:0}
  const veicNomeHud=nomeVeiculoWeb(car,modeloCarro,bike,tipoBike,bus)
  if(veicNomeHud!==ultimoVeiculo){
   ultimoVeiculo=veicNomeHud
@@ -662,6 +700,7 @@ function painel(dados){
   ponto(mx,my-96,11,'#080d14')
   ctx.strokeStyle='#ff73b3';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(mx,my-96,10.5,0,2*Math.PI);ctx.stroke()
   rotulo('N',mx,my-91,12,'white','center')
+  if(mobile&&!telefone&&agora<ateRua)textoVice(ultimaRua,mx-95,my+126,24,'#8ad4ff','left',true,Math.min(1,ateRua-agora))
   ctx.restore()
  }else{
   caixa(800,644,450,27);rotulo('© colaboradores do OpenStreetMap • Google Open Buildings V3',1025,663,13,'white','center')
@@ -709,6 +748,7 @@ function painel(dados){
   ctx.restore()
   // Canto inferior direito: nome do veículo e do bairro com fade estilo GTA Vice City.
   if(!mobile){
+   if(agora<ateRua)textoVice(ultimaRua,1244,594,23,'#8ad4ff','right',true,Math.min(1,ateRua-agora))
    if(agora<ateVeiculo&&veiculoMostrado)
     textoVice(veiculoMostrado,1244,630,26,'#62f5d6','right',true,Math.min(1,ateVeiculo-agora))
    if(agora<ateBairro&&ultimoBairro)
@@ -767,7 +807,7 @@ function painel(dados){
   ctx.strokeStyle='#ff73b3';ctx.lineWidth=2;ctx.strokeRect(415,196,450,328)
   textoVice('GRB',640,254,36,'#ff7bb8','center',true)
   rotulo('Esc   Continuar',640,306,18,'white','center')
-  rotulo('M   Mapa     •     Tab   Celular iFuck',640,344,17,'white','center')
+  rotulo('M   Mapa     •     Tab   Celular iFoda',640,344,17,'white','center')
   rotulo('1 / 2 / 7   Armas     •     0   Guardar     •     R   Recarregar     •     Z   Agachar',640,380,15,'white','center')
   rotulo('R (na pausa)   Reiniciar     •     V   Som',640,416,17,'white','center')
   rotulo('−   Sensibilidade do mouse   '+sens+'%   +',640,456,16,'#62f5d6','center')
@@ -776,7 +816,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='27'
+const VERSAO='29'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
 // arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
@@ -807,10 +847,39 @@ async function criarMotor(){
  const dados=await carregarDados()
  return Santos3D({canvas,locateFile:nome=>nome+'?v='+VERSAO,getPreloadedPackage:()=>dados})
 }
+async function ajustarMapa(m){
+ let texto=''
+ try{
+  if(testeMapa)texto=localStorage.getItem('grb-mapa')||''
+  if(!texto){const r=await fetch('dados/mapa-ajustes.txt',{cache:'no-cache'});if(r.ok)texto=await r.text()}
+ }catch{}
+ if(!texto.startsWith('GRBMAPA'))return
+ mandarMapa(m,texto,m._ajustarMapa)
+}
+function mandarMapa(m,texto,funcao){
+ const bytes=new TextEncoder().encode(texto),ptr=m._reservarTerreno(bytes.length)
+ if(!ptr)return console.warn('Ajustes do mapa: arquivo grande demais')
+ m.HEAPU8.set(bytes,ptr)
+ const linha=funcao()
+ if(linha)console.warn('Ajustes do mapa: linha '+linha+' inválida')
+}
+// Troca a versão só nesta aba. Quem decide qual vale no jogo é o editor.
+function compararMonumento(){
+ let texto='GRBMAPA 1\n';try{texto=localStorage.getItem('grb-mapa')||texto}catch{}
+ const versoes=[[1,'Original']]
+ texto=texto.split('\n').map(l=>{const a=l.split(' ');if(a[0]!=='versao'||a[1]!==testeMonumento)return l;versoes.push([+a[2],a.slice(9).join(' ')]);a[3]=+a[2]===versaoVista?1:0;return a.join(' ')}).join('\n')
+ if(!versoes.some(v=>v[0]===versaoVista)){versaoVista=1}
+ mandarMapa(jogo,texto,jogo._ajustarMonumentos)
+ const barra=el('versoesMonumento');barra.replaceChildren()
+ for(const [n,nome] of versoes.sort((a,b)=>a[0]-b[0])){const b=document.createElement('button');b.type='button';b.textContent=n>1?n+'. '+nome:nome;b.setAttribute('aria-pressed',n===versaoVista);b.onclick=()=>{versaoVista=n;compararMonumento();b.blur()};barra.append(b)}
+ barra.hidden=false
+}
 async function preparar(){
  if(jogo)return
  const m=await criarMotor()
- if(!m._iniciar())throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
+ leve=semPlacaDeVideo()
+ if(!m._iniciar(leve?1:0))throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
+ await ajustarMapa(m)
  jogo=m;m._ajustar(sens);inicioRelogio=m._minutoInicial()
  pacote=m.cwrap('receber','number',['string'])
 }
@@ -926,8 +995,9 @@ function exibir(solo){
  el('inicio').hidden=true;el('sala').hidden=false
  el('voz').hidden=el('ouvir').hidden=solo
  if(solo){el('online').textContent='Solo';el('nomes').textContent='Santos • SP'}
- ultimoBairro='';ultimoVeiculo='';ateBairro=ateVeiculo=0
- inicioMedicao=0;escala3D=1
+ ultimoBairro='';ultimoVeiculo='';ultimaRua='';ateBairro=ateVeiculo=ateRua=0
+ inicioMedicao=0;escala3D=teto=1;subiuEm=-1e9
+ if(leve)setTimeout(()=>aviso('O navegador está sem aceleração gráfica. Ative-a nas configurações do navegador para o jogo ficar rápido.'),2500)
  rodando=true;anterior=performance.now()
  animacao=requestAnimationFrame(passo)
 }
@@ -1086,21 +1156,66 @@ function folgaCircular(x,y,folga){
  const f=Math.min(1,(l-folga)/(.96-folga))/l
  return [x*f,y*f]
 }
-const stick=document.querySelector('#joystick'),nub=document.querySelector('#analog'),sticks=new Map()
+// O direcional nasce sob o polegar. Além da borda, corre. Solto no ícone de
+// cima, continua correndo para a frente até o próximo toque.
+const stick=el('joystick'),base=el('base'),nub=el('analog'),sticks=new Map()
 function moverStick(e){
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2
- let dx=e.clientX-cx,dy=e.clientY-cy,mag=Math.hypot(dx,dy),lim=r.width*.32
- if(mag>lim){dx*=lim/mag;dy*=lim/mag}
- nub.style.transform=`translate(${dx}px,${dy}px)`
- const x=(e.clientX-cx)/lim,y=(e.clientY-cy)/lim
- analogicoToque=folgaCircular(x,y,.15)
- // Na bicicleta e na moto, a diagonal também acelera por inteiro.
- if(modoAtual==='bike')analogicoToque[1]=Math.max(-1,Math.min(1,analogicoToque[1]*1.5))
+ const [cx,cy]=sticks.get(e.pointerId),raio=base.offsetWidth/2,lim=raio*.7
+ const dx=e.clientX-cx,dy=e.clientY-cy,mag=Math.hypot(dx,dy),f=Math.min(1,lim/(mag||1))
+ nub.style.transform=`translate(${dx*f}px,${dy*f}px)`
+ analogicoToque=folgaCircular(dx/lim,dy/lim,.15)
+ const correndo=mag>raio*1.15
+ base.classList.toggle('correndo',correndo)
+ base.classList.toggle('trava',-dy>raio*1.35&&Math.abs(dx)<-dy*.5)
+ tecla('Shift',correndo)
 }
-stick.onpointerdown=e=>{e.preventDefault();if(sticks.size)return;stick.setPointerCapture(e.pointerId);sticks.set(e.pointerId,true);moverStick(e)}
+stick.onpointerdown=e=>{
+ e.preventDefault()
+ if(sticks.size)return
+ pararStick()
+ const r=stick.getBoundingClientRect(),raio=base.offsetWidth/2
+ const cx=Math.max(r.left+raio*.6,e.clientX),cy=Math.min(r.bottom-raio*.6,e.clientY)
+ base.style.transform=`translate(${cx-r.left-base.offsetLeft-raio}px,${cy-r.top-base.offsetTop-raio}px)`
+ base.classList.add('ativo')
+ sticks.set(e.pointerId,[cx,cy]);stick.setPointerCapture(e.pointerId);moverStick(e)
+}
 stick.onpointermove=e=>{if(sticks.has(e.pointerId))moverStick(e)}
-function liberarStick(e){if(!sticks.has(e.pointerId))return;sticks.delete(e.pointerId);analogicoToque=[0,0];nub.style.transform=''}
-stick.onpointerup=stick.onpointercancel=liberarStick;stick.onlostpointercapture=liberarStick
+function pararStick(){
+ if(base.classList.contains('correndo')||base.classList.contains('travado'))tecla('Shift',false)
+ base.className='';base.style.transform=nub.style.transform='';analogicoToque=[0,0]
+}
+function liberarStick({pointerId}){
+ if(!sticks.delete(pointerId))return
+ const travar=base.classList.contains('trava')
+ pararStick()
+ if(!travar)return
+ base.classList.add('travado')
+ nub.style.transform=`translateY(${-base.offsetWidth*.35}px)`
+ analogicoToque=[0,-1];tecla('Shift',true)
+}
+stick.onpointerup=liberarStick
+// Um toque interrompido pelo sistema nunca trava a corrida.
+stick.onpointercancel=stick.onlostpointercapture=e=>{base.classList.remove('trava');liberarStick(e)}
+// Volante: a ponta vira tudo e o meio do caminho vira menos.
+const volante=el('volante'),manopla=el('manopla')
+let dedoVolante=null
+function moverVolante(e){
+ const r=volante.getBoundingClientRect(),curso=r.width*.32
+ const x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/curso))
+ manopla.style.transform=`translateX(${x*curso}px)`
+ analogicoToque=folgaCircular(x,0,.1)
+}
+volante.onpointerdown=e=>{
+ e.preventDefault()
+ if(dedoVolante!==null)return
+ dedoVolante=e.pointerId;volante.setPointerCapture(e.pointerId);volante.classList.add('ativo');moverVolante(e)
+}
+volante.onpointermove=e=>{if(e.pointerId===dedoVolante)moverVolante(e)}
+function soltarVolante(){
+ if(dedoVolante===null)return
+ dedoVolante=null;analogicoToque=[0,0];manopla.style.transform='';volante.classList.remove('ativo')
+}
+volante.onpointerup=volante.onpointercancel=volante.onlostpointercapture=e=>{if(e.pointerId===dedoVolante)soltarVolante()}
 canvas.addEventListener('webglcontextlost',()=>{
  try{salvarPartida(true)}catch{}
  recuperar('Contexto gráfico perdido')
@@ -1112,11 +1227,16 @@ function soltarBotao({pointerId}){
  if(!b)return
  botoes.delete(pointerId)
  b.el.classList.remove('pressionado')
- tecla(b.key,false)
+ // Os dois botões de atirar usam a mesma tecla.
+ if(![...botoes.values()].some(o=>o.key===b.key))tecla(b.key,false)
 }
+// Abaixar e Sprint ligam num toque e desligam no outro, para liberar o polegar.
+const travados=new Set()
+function destravar(b){travados.delete(b);b.classList.remove('pressionado');tecla(b.dataset.key,false)}
 function soltarToques(){
  for(const pointerId of botoes.keys())soltarBotao({pointerId})
- for(const pointerId of sticks.keys())liberarStick({pointerId})
+ for(const b of travados)destravar(b)
+ sticks.clear();pararStick();soltarVolante()
  if(arrastos.size)jogo._orbitar(0)
  arrastos.clear()
 }
@@ -1124,11 +1244,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){salvarPart
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
   e.preventDefault()
+  if(travados.has(b))return destravar(b)
   if(b.classList.contains('pressionado'))return
-  b.setPointerCapture(e.pointerId)
   b.classList.add('pressionado')
-  botoes.set(e.pointerId,{el:b,key:b.dataset.key})
+  if('trava' in b.dataset){travados.add(b);tecla(b.dataset.key,true);return}
+  b.setPointerCapture(e.pointerId)
+  botoes.set(e.pointerId,{el:b,key:b.dataset.key,x:e.clientX,y:e.clientY})
   tecla(b.dataset.key,true)
+ }
+ // Arrastar o dedo que atira também mira.
+ b.onpointermove=e=>{
+  const t=botoes.get(e.pointerId)
+  if(t?.key!=='Atirar')return
+  jogo._mirar((e.clientX-t.x)*3,(e.clientY-t.y)*3);t.x=e.clientX;t.y=e.clientY
  }
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=soltarBotao
 }
@@ -1232,3 +1360,14 @@ try{
   el('carregandoCidade').hidden=false
  }
 }catch{}
+el('editor').onclick=()=>{location.href='editor.html'}
+if(testeMapa){
+ const rumo=Number(new URLSearchParams(location.search).get('rumo'))||0
+ entrar(true,false,`GRB 1 0 0 0 600 0 5 ${new URLSearchParams(location.search).has('noite')?705:10} ${testeMapa[1]} ${testeMapa[2]} ${rumo} 100`).then(()=>{
+  if(!testeMonumento||!rodando)return
+  compararMonumento()
+  // O que muda no editor aparece aqui na hora.
+  addEventListener('storage',e=>{if(e.key==='grb-mapa'&&rodando)compararMonumento()})
+  addEventListener('keydown',e=>{if(!/^[,.]$/.test(e.key)||!rodando)return;const l=[...el('versoesMonumento').children],i=l.findIndex(b=>b.getAttribute('aria-pressed')==='true');l[(i+(e.key==='.'?1:l.length-1))%l.length]?.click()})
+ })
+}

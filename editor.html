@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GRB — Editor de mapa</title>
+<link rel="stylesheet" href="editor.css?v=25">
+<body>
+<header>
+ <strong>GRB <span>Editor de mapa</span></strong>
+ <form id="busca"><input id="onde" list="lugares" placeholder="Buscar rua, bairro ou monumento" autocomplete="off" aria-label="Buscar rua, bairro ou monumento"><datalist id="lugares"></datalist></form>
+ <button id="desfazer" title="Desfazer (Ctrl+Z)">Desfazer</button>
+ <button id="refazer" title="Refazer (Ctrl+Y)">Refazer</button>
+ <button id="abrir">Abrir</button><input id="arquivo" type="file" accept=".txt,text/plain" hidden>
+ <button id="copiar">Copiar</button>
+ <button id="baixar">Baixar</button>
+ <button id="salvar" hidden>Salvar no jogo</button>
+ <span class="grupo"><button id="testar">Testar no jogo</button><button id="testarNoite">à noite</button></span>
+</header>
+<div id="area">
+ <nav id="ferramentas" aria-label="Ferramentas"></nav>
+ <canvas id="mapa" tabindex="0" aria-label="Mapa de Santos visto de cima"></canvas>
+ <aside id="opcoes" hidden></aside>
+ <div id="dica" role="status"></div>
+ <div id="zoom"><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
+ <footer><span id="aqui"></span><span id="escala"></span></footer>
+</div>
+<script src="dados/partes/indice.js"></script>
+<script src="monumentos.js?v=1"></script>
+<script src="editor.js?v=26"></script>

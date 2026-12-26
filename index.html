@@ -5,7 +5,7 @@
 <link rel="preload" href="dados/pm.png?v=22uniforme" as="image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GRB — Grande Roubo na Baixada</title>
-<link rel="stylesheet" href="estilo.css?v=24">
+<link rel="stylesheet" href="estilo.css?v=27">
 <body>
 <main id="capa" aria-label="Grande Roubo na Baixada — Operação Verão">
  <div id="cartaz">
@@ -16,13 +16,15 @@
    <button data-pagina="controles"><span>Controles</span></button>
    <button data-pagina="ajustes"><span>Ajustes</span></button>
    <button data-pagina="creditos"><span>Créditos</span></button>
+   <button id="editor"><span>Editor de mapa</span></button>
   </nav>
  </div>
  <dialog id="detalhe">
   <section id="controles" hidden>
    <h2>Controles</h2>
    <dl><dt>W A S D</dt><dd>Mover ou dirigir</dd><dt>Enter</dt><dd>Veículos, MacLixo e Cine Arte</dd><dt>Espaço</dt><dd>Pular ou frear</dd><dt>Shift / Z</dt><dd>Correr / agachar</dd><dt>Tab / M</dt><dd>Celular / mapa</dd><dt>L</dt><dd>Pedido, conversa e lanche</dd><dt>B</dt><dd>Comprar moto no celular</dd><dt>1 · 2 · 7</dt><dd>Equipar arma</dd><dt>0 / R</dt><dd>Guardar / recarregar</dd><dt>Esc</dt><dd>Pausar</dd></dl>
-   <p>No celular, use os botões na tela e arraste a área livre para olhar ao redor.</p>
+   <p>No celular, toque no lado esquerdo para andar e empurre o direcional até o fim para correr. Solte em cima do ícone de corrida para continuar correndo. Arraste a área livre, ou o próprio botão de atirar, para olhar ao redor.</p>
+   <p>No veículo, deslize a barra da esquerda para virar e use os pedais à direita. Abaixar e Sprint ligam e desligam a cada toque.</p>
   </section>
   <section id="ajustes" hidden>
    <h2>Ajustes</h2>
@@ -34,6 +36,10 @@
    <h2>Créditos</h2>
    <strong>Grande Roubo na Baixada</strong><p>Operação Verão — Guerra aos Pobres</p>
    <p>Mapa © OpenStreetMap contributors<br>Edifícios • Google Open Buildings V3<br>Personagens • Kayque Rotondo</p>
+   <p>Alturas dos prédios • Google Research — <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Open Buildings 2.5D Temporal</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Contém dados Copernicus Sentinel modificados. Valores calibrados para o jogo.</p>
+   <p>Posição das árvores • Meta e World Resources Institute — <a href="https://registry.opendata.aws/dataforgood-fb-forests/" target="_blank" rel="noopener">Canopy Height Maps v2</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Source imagery for CHM © 2016 Vantor. Adaptado para o jogo.</p>
+   <p>Tipos de comércio • <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a>, overturemaps.org — CDLA Permissive 2.0, CC0 e <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>. Copyright 2024 Foursquare Labs, Inc. All rights reserved. Dados modificados: só o tipo e o lugar. Os nomes das lojas são inventados.</p>
+   <p>Contornos de prédios • <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> — © OpenStreetMap contributors, Microsoft e Google, <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. Recortados para o jogo.</p>
    <p>Física • Jolt Physics<br>Animação • ozz-animation</p>
    <p>Volkswagen Gol • marcianozx — <a href="https://skfb.ly/p8wyD" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (uso não comercial).</p>
    <p>Celta low-poly • RATODDY — <a href="https://skfb.ly/pFRp8" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
@@ -62,38 +68,36 @@
  </form>
 </main>
 <main id="sala" hidden>
- <header><strong>GRB <b>v.24</b></strong><span id="online"></span>
+ <header><strong>GRB <b>v.25</b></strong><span id="online"></span>
  <button id="convite" hidden></button><button id="voz">Ativar voz</button><button id="ouvir">Silenciar vozes</button><button id="tela">Tela cheia</button><button id="sair">Multiplayer</button></header>
  <div id="vista">
   <canvas width="1280" height="720" id="jogo" aria-label="GRB, Grande Roubo na Baixada"></canvas>
   <canvas id="hud" width="1280" height="720" aria-hidden="true"></canvas>
   <div id="aviso" role="status"></div>
+  <div id="versoesMonumento" role="group" aria-label="Versões do monumento" hidden></div>
   <button id="voltar" hidden>Voltar</button>
+ <svg id="icones" aria-hidden="true"><symbol id="i-celular" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol><symbol id="i-pedido" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol><symbol id="i-mapa" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol><symbol id="i-sirene" viewBox="0 0 24 24"><path d="M6 18v-5a6 6 0 0 1 12 0v5M3 21h18M12 2v2M3 6l2 1.5M21 6l-2 1.5"/></symbol><symbol id="i-soco" viewBox="0 0 24 24"><path d="M6 11V7a1.7 1.7 0 0 1 3.4 0V5.7a1.7 1.7 0 0 1 3.4 0V6a1.7 1.7 0 0 1 3.4 0v1.5a1.5 1.5 0 0 1 3 0V13c0 4-2.5 7-6.5 7S5 17.5 5 14.5c0-2 1-3.5 3-3.5h4M9.4 7v3M12.8 6v4.5M16.2 7.5V11"/></symbol><symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></symbol><symbol id="i-pular" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M12 5v11M6 20h12"/></symbol><symbol id="i-abaixar" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7M12 16V4M6 20h12"/></symbol><symbol id="i-chute" viewBox="0 0 24 24"><path d="M8 3v10l-3 4v3h15v-2c0-2-2-3-5-3.5L14 13V3M5 17h9"/></symbol><symbol id="i-arma" viewBox="0 0 24 24"><path d="M3 7h18v4h-9l-1 3H9l-1 6H4l1.5-9H3z"/></symbol><symbol id="i-recarga" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></symbol><symbol id="i-entrar" viewBox="0 0 24 24"><path d="M11 3h9v18h-9M3 12h11M10 8l4 4-4 4"/></symbol><symbol id="i-acelerar" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></symbol><symbol id="i-re" viewBox="0 0 24 24"><path d="M5 5l7 7 7-7M5 12l7 7 7-7"/></symbol><symbol id="i-freio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M10.5 15V9h2a1.8 1.8 0 0 1 0 3.6h-2M4 5a11 11 0 0 0 0 14M20 5a11 11 0 0 1 0 14"/></symbol><symbol id="i-sprint" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></symbol><symbol id="i-correr" viewBox="0 0 24 24"><path d="M6 18l6-6-6-6M13 18l6-6-6-6"/></symbol><symbol id="i-esquerda" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol><symbol id="i-direita" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></symbol></svg>
  <div id="toque" aria-label="Controles de toque">
-   <div class="atalhos"><button id="viatura" data-key="4" hidden>Giroflex</button><button data-key="Tab">Celular</button><button data-key="l">Pedido</button><button data-key="m">Mapa</button><button data-key="c" hidden>Câmera</button></div>
-   <div id="joystick" aria-label="Movimentação"><div id="analog"></div></div>
-   <div id="direcao" hidden>
-    <button data-key="a" aria-label="Virar à esquerda">←</button>
-    <button data-key="d" aria-label="Virar à direita">→</button>
-   </div>
-   <div id="pedais" hidden>
-    <button data-key="w" aria-label="Acelerar">↑</button>
-    <button data-key="s" id="mobile-brake" aria-label="Frear e dar ré">↓</button>
-   </div>
+   <div class="atalhos"><button data-key="4" id="viatura" hidden><svg aria-hidden="true"><use href="#i-sirene"/></svg><span>Giroflex</span></button><button data-key="Tab"><svg aria-hidden="true"><use href="#i-celular"/></svg><span>Celular</span></button><button data-key="l"><svg aria-hidden="true"><use href="#i-pedido"/></svg><span>Pedido</span></button><button data-key="m"><svg aria-hidden="true"><use href="#i-mapa"/></svg><span>Mapa</span></button><button data-key="c" hidden><svg aria-hidden="true"><use href="#i-camera"/></svg><span>Câmera</span></button></div>
+   <div id="joystick" aria-label="Movimentação"><div id="base"><i id="travaCorrida"><svg aria-hidden="true"><use href="#i-correr"/></svg></i><i id="analog"></i></div></div>
+   <div id="volante" aria-label="Direção: toque nas pontas ou deslize" hidden><svg aria-hidden="true"><use href="#i-esquerda"/></svg><i id="manopla"></i><svg aria-hidden="true"><use href="#i-direita"/></svg></div>
+   <button data-key="Atirar" id="atirar-esquerda" aria-label="Atirar com a mão esquerda" hidden><svg aria-hidden="true"><use href="#i-mira"/></svg></button>
    <div id="mobile-actions">
-    <button data-key="5" id="soco" hidden>Soco</button>
-    <button data-key="6" id="chute" hidden>Chute</button>
-    <button data-key="Enter" id="mobile-enter">Entrar</button>
-    <button data-key="Shift" id="mobile-run">Correr</button>
-    <button data-key="Space" id="mobile-action">Pular</button>
-    <button data-key="z" id="agachar">Abaixar</button>
-    <button data-key="7" id="equipar">Arma</button>
-    <button data-key="x" id="recarregar" hidden>Recarga</button>
+    <button data-key="5" id="atacar" class="principal"><svg aria-hidden="true"><use href="#i-soco"/></svg><span>Soco</span></button>
+    <button data-key="w" id="acelerar" class="principal" hidden><svg aria-hidden="true"><use href="#i-acelerar"/></svg><span>Acelerar</span></button>
+    <button data-key="s" id="mobile-brake" aria-label="Frear e dar ré" hidden><svg aria-hidden="true"><use href="#i-re"/></svg><span>Frear</span></button>
+    <button data-key="Enter" id="mobile-enter"><svg aria-hidden="true"><use href="#i-entrar"/></svg><span>Entrar</span></button>
+    <button data-key="Space" id="mobile-action"><svg aria-hidden="true"><use href="#i-pular"/></svg><span>Pular</span></button>
+    <button data-key="z" id="agachar" data-trava><svg aria-hidden="true"><use href="#i-abaixar"/></svg><span>Abaixar</span></button>
+    <button data-key="6" id="chute"><svg aria-hidden="true"><use href="#i-chute"/></svg><span>Chute</span></button>
+    <button data-key="x" id="recarregar" hidden><svg aria-hidden="true"><use href="#i-recarga"/></svg><span>Recarga</span></button>
+    <button data-key="7" id="equipar"><svg aria-hidden="true"><use href="#i-arma"/></svg><span>Arma</span></button>
+    <button data-key="Shift" id="mobile-run" data-trava hidden><svg aria-hidden="true"><use href="#i-sprint"/></svg><span>Sprint</span></button>
    </div>
    <div id="estado"></div>
   </div>
  </div>
  <footer><span id="nomes"></span></footer>
 </main>
-<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=27"></script><script src="p2p.js?v=24"></script><script src="jogo.js?v=27"></script>
+<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=30"></script><script src="p2p.js?v=24"></script><script src="jogo.js?v=33"></script>
 </body></html>
