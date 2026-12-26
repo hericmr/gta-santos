@@ -816,11 +816,13 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='30'
+const VERSAO='33'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
 // arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
-async function baixar(nome){
+// Os dados comprimidos vêm em partes. PARTES é o mesmo número de arquivos.py.
+const PARTES=3
+async function baixar(nome,aoLer){
  const r=await fetch(nome+'?v='+VERSAO)
  if(!r.ok||!r.body)throw Error('Não foi possível baixar os dados da cidade.')
  const total=Number(r.headers.get('Content-Length')),leitor=r.body.getReader(),blocos=[]
@@ -829,14 +831,23 @@ async function baixar(nome){
   const {done,value}=await leitor.read()
   if(done)break
   blocos.push(value);lido+=value.length
-  if(total>=lido)el('carregandoCidade').textContent='Carregando a cidade… '+Math.floor(lido*100/total)+'%'
+  if(aoLer)aoLer(lido,total)
+  else if(total>=lido)mostrarCarga(lido/total)
  }
  return new Blob(blocos)
+}
+function mostrarCarga(f){el('carregandoCidade').textContent='Carregando a cidade… '+Math.floor(f*100)+'%'}
+async function baixarPartes(){
+ const fracao=Array(PARTES).fill(0)
+ return new Blob(await Promise.all(fracao.map((_,i)=>baixar('motor.data.gz.'+(i+1),(lido,total)=>{
+  if(total<lido)return
+  fracao[i]=lido/total;mostrarCarga(fracao.reduce((a,b)=>a+b)/PARTES)
+ }))))
 }
 function carregarDados(){
  return dadosCidade||=(async()=>{
   if(window.DecompressionStream)try{
-   const b=await baixar('motor.data.gz'),marca=new Uint8Array(await b.slice(0,2).arrayBuffer())
+   const b=await baixarPartes(),marca=new Uint8Array(await b.slice(0,2).arrayBuffer())
    // Alguns servidores já entregam o arquivo aberto.
    return marca[0]===31&&marca[1]===139?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()
   }catch(e){console.info('Usando os dados sem compressão.')}
