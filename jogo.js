@@ -837,7 +837,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='48'
+const VERSAO='49'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Se a rede falhar, tenta
 // mais uma vez. A sala criada aqui reaproveita os mesmos bytes.
