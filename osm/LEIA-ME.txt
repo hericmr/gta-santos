@@ -57,3 +57,5 @@ Satélite CBERS-4A/WPM, INPE, CC BY 4.0.
 https://data.inpe.br/
 Cenas de 2024-05-29 e 2026-01-08, usadas só para conferir a posição de praças,
 caminhos e copas. As imagens não fazem parte do jogo.
+No jardim da orla, a posição das copas e dos pisos claros foi medida nessas cenas
+(copas_orla.py). O traçado dos caminhos vem do OpenStreetMap, ODbL 1.0.

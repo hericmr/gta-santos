@@ -816,10 +816,10 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='33'
+const VERSAO='37'
 let inicioRelogio=0,dadosCidade=null
-// Baixa os dados comprimidos e abre no próprio navegador. Sem suporte ou sem o
-// arquivo .gz, usa motor.data. A sala criada aqui reaproveita os mesmos bytes.
+// Baixa os dados comprimidos e abre no próprio navegador. Se a rede falhar, tenta
+// mais uma vez. A sala criada aqui reaproveita os mesmos bytes.
 // Os dados comprimidos vêm em partes. PARTES é o mesmo número de arquivos.py.
 const PARTES=3
 async function baixar(nome,aoLer){
@@ -846,12 +846,10 @@ async function baixarPartes(){
 }
 function carregarDados(){
  return dadosCidade||=(async()=>{
-  if(window.DecompressionStream)try{
-   const b=await baixarPartes(),marca=new Uint8Array(await b.slice(0,2).arrayBuffer())
-   // Alguns servidores já entregam o arquivo aberto.
-   return marca[0]===31&&marca[1]===139?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()
-  }catch(e){console.info('Usando os dados sem compressão.')}
-  return (await baixar('motor.data')).arrayBuffer()
+  if(!window.DecompressionStream)throw Error('Atualize o navegador para jogar.')
+  const b=await baixarPartes().catch(baixarPartes),marca=new Uint8Array(await b.slice(0,2).arrayBuffer())
+  // Alguns servidores já entregam o arquivo aberto.
+  return marca[0]===31&&marca[1]===139?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()
  })().catch(e=>{dadosCidade=null;throw e})
 }
 async function criarMotor(){
