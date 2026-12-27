@@ -325,6 +325,26 @@ function desenharLinha(id,ox,oy,k){
  ctx.strokeStyle='#ffbd50';ctx.lineWidth=2;ctx.stroke(percurso)
  for(const [x,y] of paradas){ponto(x,y,2.4,'#0c1826');ponto(x,y,1.6,'#ffbd50')}
 }
+// Linhas do VLT, de mecanica/vlt.h. O traçado é lido uma vez; os trens, a cada quadro.
+let viasVLT,estacoesVLT
+function desenharVLT(ox,oy,k,map){
+ if(!viasVLT){
+  const linhas=jogo.UTF8ToString(jogo._tracadoVLT()).split('\n').map(l=>l.trim().split(' ').map(Number))
+  estacoesVLT=linhas.pop();viasVLT=new Path2D()
+  for(const l of linhas)for(let i=0;i<l.length;i+=2)i?viasVLT.lineTo(l[i],l[i+1]):viasVLT.moveTo(l[i],l[i+1])
+ }
+ const trens=jogo.UTF8ToString(jogo._trensVLT()).trim()
+ if(!trens)return
+ ctx.save();ctx.translate(ox,oy);ctx.scale(k,k)
+ ctx.strokeStyle='#00a5ad';ctx.lineWidth=(map?2:3)/k;ctx.stroke(viasVLT);ctx.restore()
+ for(let i=0;i<estacoesVLT.length;i+=2){
+  const x=ox+estacoesVLT[i]*k,y=oy+estacoesVLT[i+1]*k
+  ponto(x,y,map?3.6:5,'#00565c');ponto(x,y,map?1.8:2.6,'#fff')
+ }
+ if(map){caixa(312,634,64,26);ponto(328,647,5,'#00a5ad');rotulo('VLT',340,652,14)}
+ const n=trens.split(' ')
+ for(let i=0;i<n.length;i+=2)ponto(ox+n[i]*k,oy+n[i+1]*k,map?2.6:4,'#00edda')
+}
 const mapaMinX=-80*256,mapaMinY=-14*256,mapaMaxX=20*256,mapaMaxY=52*256,mapaMundoPorPixel=4
 const centroMapaX=(mapaMinX+mapaMaxX)/2,centroMapaY=(mapaMinY+mapaMaxY)/2
 const verde='#60efc9', fundo='rgba(7,22,36,.9)'
@@ -496,7 +516,7 @@ function nomeVeiculoWeb(car,modelo,bike,tipoBike,bus){
   }
  }
  if(bike)return tipoBike===2?'Motocicleta':tipoBike===1?'Moto Elétrica':'Bicicleta'
- if(bus!=='-')return 'Circular '+bus
+ if(bus!=='-')return bus==='VLT'?bus:'Circular '+bus
  return ''
 }
 function textoVice(txt,x,y,tam,cor,alinha='right',italico=false,alpha=1){
@@ -654,6 +674,7 @@ function painel(dados){
   ctx.fillStyle='#18445a';ctx.fillRect(0,0,1280,720)
   miniMapa(ox,oy,k,mx,my,106,106)
  }
+ desenharVLT(ox,oy,k,map)
  desenharRota(ox,oy,k,x,y,map)
  const procurando=nivel&&!vista&&!map
  if(procurando){
@@ -816,7 +837,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='37'
+const VERSAO='48'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Se a rede falhar, tenta
 // mais uma vez. A sala criada aqui reaproveita os mesmos bytes.
@@ -1098,7 +1119,7 @@ el('sair').onclick=()=>{
  }
 }
 el('tela').onclick=()=>document.fullscreenElement?document.exitFullscreen():el('sala').requestFullscreen?.()
-const codigos={Atirar:7,Tab:9,z:17,Enter:13,Shift:16,Escape:27,Space:32,ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100}
+const codigos={Atirar:7,F8:8,Tab:9,z:17,Enter:13,Shift:16,Escape:27,Space:32,ArrowUp:119,ArrowDown:115,ArrowLeft:97,ArrowRight:100}
 function tecla(k,on){
  if(!rodando||on===pressionadas.has(k))return
  if(on)pressionadas.add(k);else pressionadas.delete(k)
@@ -1117,7 +1138,7 @@ function teclado(e){
   return
  }
  const k=e.code==='Space'?'Space':e.key.length===1?e.key.toLowerCase():e.key
- if(!/^(?:[a-z0124567]|Arrow(Up|Down|Left|Right)|Shift|Enter|Escape|Space|Tab)$/.test(k))return
+ if(!/^(?:[a-z0124567]|Arrow(Up|Down|Left|Right)|Shift|Enter|Escape|Space|Tab|F8)$/.test(k))return
  e.preventDefault();tecla(k,e.type==='keydown')
 }
 window.addEventListener('keydown',teclado)
