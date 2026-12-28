@@ -1390,7 +1390,6 @@ try{
   el('carregandoCidade').hidden=false
  }
 }catch{}
-el('editor').onclick=()=>{location.href='editor.html'}
 if(testeMapa){
  const rumo=Number(new URLSearchParams(location.search).get('rumo'))||0
  entrar(true,false,`GRB 1 0 0 0 600 0 5 ${new URLSearchParams(location.search).has('noite')?705:10} ${testeMapa[1]} ${testeMapa[2]} ${rumo} 100`).then(()=>{
