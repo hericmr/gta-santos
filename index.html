@@ -5,7 +5,8 @@
 <link rel="preload" href="dados/pm.png?v=22uniforme" as="image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GRB — Grande Roubo na Baixada</title>
-<link rel="stylesheet" href="estilo.css?v=27">
+<link rel="stylesheet" href="estilo.css?v=60">
+<style>#creditos a{color:#ffc93c}#creditosCarros{line-height:1.7;padding-left:20px}</style>
 <body>
 <main id="capa" aria-label="Grande Roubo na Baixada — Operação Verão">
  <div id="cartaz">
@@ -21,7 +22,7 @@
  <dialog id="detalhe">
   <section id="controles" hidden>
    <h2>Controles</h2>
-   <dl><dt>W A S D</dt><dd>Mover ou dirigir</dd><dt>Enter</dt><dd>Veículos, ônibus, VLT, MacLixo e Cine Arte</dd><dt>Espaço</dt><dd>Pular ou frear</dd><dt>Shift / Z</dt><dd>Correr / agachar</dd><dt>Tab / M</dt><dd>Celular / mapa</dd><dt>F8</dt><dd>Ir até um VLT parado</dd><dt>L</dt><dd>Pedido, conversa e lanche</dd><dt>B</dt><dd>Comprar moto no celular</dd><dt>1 · 2 · 7</dt><dd>Equipar arma</dd><dt>0 / R</dt><dd>Guardar / recarregar</dd><dt>Esc</dt><dd>Pausar</dd></dl>
+   <dl><dt>W A S D</dt><dd>Mover ou dirigir</dd><dt>Enter</dt><dd>Veículos, ônibus, VLT, MacLixo e Cine Arte</dd><dt>Espaço</dt><dd>Pular ou frear</dd><dt>Shift / Z</dt><dd>Correr / agachar</dd><dt>F3 / F4</dt><dd>Desempenho / gravar medidas</dd><dt>Tab / M</dt><dd>Celular / mapa</dd><dt>F8</dt><dd>Ir até um VLT parado</dd><dt>L</dt><dd>Pedido, conversa e lanche</dd><dt>B</dt><dd>Comprar moto no celular</dd><dt>1 · 2 · 7</dt><dd>Equipar arma</dd><dt>0 / R</dt><dd>Guardar / recarregar</dd><dt>Esc</dt><dd>Pausar</dd></dl>
    <p>No celular, toque no lado esquerdo para andar e empurre o direcional até o fim para correr. Solte em cima do ícone de corrida para continuar correndo. Arraste a área livre, ou o próprio botão de atirar, para olhar ao redor.</p>
    <p>No veículo, deslize a barra da esquerda para virar e use os pedais à direita. Abaixar e Sprint ligam e desligam a cada toque.</p>
   </section>
@@ -29,6 +30,13 @@
    <h2>Ajustes</h2>
    <label for="mira">Sensibilidade do mouse <strong id="percentual"></strong></label>
    <input id="mira" type="range" min="5" max="150" step="5">
+   <label for="perfil">Qualidade gráfica</label>
+   <select id="perfil"><option value="2">Alta</option><option value="1">Equilibrada</option><option value="0">Econômica (30 quadros)</option></select>
+   <label class="marcar"><input id="automatico" type="checkbox"> Ajustar a resolução sozinho quando ficar lento</label>
+   <label class="marcar"><input id="vidaCidade" type="checkbox"> Aves e papéis ao vento</label>
+   <label class="marcar"><input id="chuvaCidade" type="checkbox"> Poças, respingos e borrifo na chuva</label>
+   <label for="bordas">Suavização das bordas</label>
+   <select id="bordas"><option value="0">Desligada (mais rápido)</option><option value="2">Leve</option><option value="4">Máxima (mais pesado)</option></select>
    <button id="padrao">Restaurar padrão</button>
   </section>
   <section id="creditos" hidden>
@@ -43,6 +51,19 @@
    <p>Física • Jolt Physics<br>Animação • ozz-animation</p>
    <p>Volkswagen Gol • marcianozx — <a href="https://skfb.ly/p8wyD" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (uso não comercial).</p>
    <p>Celta low-poly • RATODDY — <a href="https://skfb.ly/pFRp8" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+   <h3>Carros</h3>
+   <p>Modelos do Sketchfab com licença <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, convertidos, reduzidos e retocados para o jogo. Os autores não têm ligação com o GRB nem o endossam.</p>
+   <ul id="creditosCarros">
+    <li><a href="https://sketchfab.com/3d-models/lowpoly-fiat-uno-da-firma-03b9e77233dd480086174998e2fbb04c" target="_blank" rel="noopener">“Lowpoly Fiat Uno da Firma”</a> • Sollari</li>
+    <li><a href="https://sketchfab.com/3d-models/2001-honda-civic-ex-sedan-c85044cb3e294bd5a1043a20afd3e263" target="_blank" rel="noopener">“2001 Honda Civic EX Sedan”</a> • ImperialBlue3D</li>
+    <li><a href="https://sketchfab.com/3d-models/1995-toyota-corolla-dx-e100-6ed25676dd3e460d849dfce9beb73972" target="_blank" rel="noopener">“1995 Toyota Corolla DX (E100)”</a> • ImperialBlue3D</li>
+    <li><a href="https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc" target="_blank" rel="noopener">“Toyota Hilux Low Poly”</a> • sebodeweb</li>
+    <li><a href="https://sketchfab.com/3d-models/vw-bus-1971-4e19f98e9e804a309ddd81e8b235ab88" target="_blank" rel="noopener">“VW Bus 1971”</a> • Batuhan13</li>
+    <li><a href="https://sketchfab.com/3d-models/low-poly-bmw-e30-fc6fb3a940b14615b87362edcdd5f221" target="_blank" rel="noopener">“Low Poly BMW E30”</a> • DU1701</li>
+    <li><a href="https://sketchfab.com/3d-models/low-poly-porsche-911-rwb-0e40ec88a8cb459aacec6e76daa593b6" target="_blank" rel="noopener">“Low Poly Porsche 911 RWB”</a> • yokatann</li>
+    <li><a href="https://sketchfab.com/3d-models/fiat-palio-1997-8a3e71d4b4234110b59b09ef663e9448" target="_blank" rel="noopener">“Fiat Palio 1997”</a> • Fall0X</li>
+    <li><a href="https://sketchfab.com/3d-models/low-poly-camaro-ss-2016-c6a498a3b4684003ab1418de8413f248" target="_blank" rel="noopener">“Low Poly Camaro SS 2016”</a> • MWHD</li>
+   </ul>
    <p>“Ilha de Urubuqueçaba” • Emilio Cid — <a href="https://sketchfab.com/3d-models/ilha-de-urubuquecaba-4aec6c8b87bf4f7c9416c913fa1e1e66" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Malha reduzida para o jogo.</p>
    <p>“Ilha Porchat” • Emilio Cid — <a href="https://sketchfab.com/3d-models/ilha-porchat-089a373347694c648e1449c077e2d446" target="_blank" rel="noopener">Sketchfab</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Malha reduzida e recortada para o jogo.</p>
    <p>“Ponte Pênsil” • nf_newton — modelo usado com permissão do autor. Adaptado para o jogo.</p>
@@ -68,7 +89,7 @@
  </form>
 </main>
 <main id="sala" hidden>
- <header><strong>GRB <b>v.46</b></strong><span id="online"></span>
+ <header><strong>GRB <b>v.47</b></strong><span id="online"></span>
  <button id="convite" hidden></button><button id="voz">Ativar voz</button><button id="ouvir">Silenciar vozes</button><button id="tela">Tela cheia</button><button id="sair">Multiplayer</button></header>
  <div id="vista">
   <canvas width="1280" height="720" id="jogo" aria-label="GRB, Grande Roubo na Baixada"></canvas>
@@ -99,5 +120,5 @@
  </div>
  <footer><span id="nomes"></span></footer>
 </main>
-<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=51"></script><script src="p2p.js?v=24"></script><script src="jogo.js?v=54s"></script>
+<script src="dados/partes/indice.js"></script><script src="config.js"></script><script src="motor.js?v=60"></script><script src="p2p.js?v=60"></script><script src="painel.js?v=60"></script><script src="jogo.js?v=60s"></script>
 </body></html>

@@ -1,0 +1,19 @@
+# Flota importada: créditos y licencias
+
+Los modelos se convirtieron, redujeron (malla de cerca y de lejos, texturas a 512 px) y retocaron para el juego.
+La página de cada autor en Sketchfab declara **CC Attribution 4.0**
+(https://creativecommons.org/licenses/by/4.0/), consultada el 28/12/2026 en su API pública.
+
+| Coche | Autor | Origen |
+|---|---|---|
+| Uno | Sollari | https://sketchfab.com/3d-models/lowpoly-fiat-uno-da-firma-03b9e77233dd480086174998e2fbb04c |
+| Civic | ImperialBlue3D | https://sketchfab.com/3d-models/2001-honda-civic-ex-sedan-c85044cb3e294bd5a1043a20afd3e263 |
+| Corolla | ImperialBlue3D | https://sketchfab.com/3d-models/1995-toyota-corolla-dx-e100-6ed25676dd3e460d849dfce9beb73972 |
+| Hilux | sebodeweb | https://sketchfab.com/3d-models/toyota-hilux-low-poly-87dc5e8d45724fe6b4b68b1f432976fc |
+| Kombi | Batuhan13 | https://sketchfab.com/3d-models/vw-bus-1971-4e19f98e9e804a309ddd81e8b235ab88 |
+| BMW E30 | DU1701 | https://sketchfab.com/3d-models/low-poly-bmw-e30-fc6fb3a940b14615b87362edcdd5f221 |
+| Porsche 911 | yokatann | https://sketchfab.com/3d-models/low-poly-porsche-911-rwb-0e40ec88a8cb459aacec6e76daa593b6 |
+| Palio | Fall0X | https://sketchfab.com/3d-models/fiat-palio-1997-8a3e71d4b4234110b59b09ef663e9448 |
+| Camaro | MWHD | https://sketchfab.com/3d-models/low-poly-camaro-ss-2016-c6a498a3b4684003ab1418de8413f248 |
+
+La licencia del modelo no cubre las marcas de los fabricantes. Los créditos también salen en el menú Créditos del juego.

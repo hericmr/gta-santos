@@ -13,7 +13,16 @@ const testeMapa=/^(-?[0-9.]+),(-?[0-9.]+)$/.exec(new URLSearchParams(location.se
 const testeMonumento=testeMapa?new URLSearchParams(location.search).get('monumento')||'':''
 let versaoVista=Number(new URLSearchParams(location.search).get('versao'))||1
 const resolucaoFixa=new URLSearchParams(location.search).has('resolucaoFixa')
-let escala3D=1,inicioMedicao=0,quadrosMedidos=0,lentas=0,rapidas=0,teto=1,subiuEm=-1e9,leve=false
+let escala3D=1,inicioMedicao=0,quadrosMedidos=0,lentas=0,rapidas=0,teto=1,subiuEm=-1e9,leve=false,mornas=0,fpsAntes=0,alivioInutil=false
+// Suavização das bordas: 0, 2 ou 4 amostras.
+let bordas=2
+try{const v=localStorage.getItem('grb-bordas');if(['0','2','4'].includes(v))bordas=+v}catch{}
+// Perfis gráficos, iguais aos de mecanica/qualidade.h. O ajuste automático só mexe na resolução.
+const perfis=[{nome:'Econômico',fps:30,escala:.7},{nome:'Equilibrado',fps:60,escala:.85},{nome:'Alto',fps:60,escala:1}]
+let perfil=2,automatico=true
+let vidaCidade=true,chuvaCidade=true
+try{vidaCidade=localStorage.getItem('grb-vida')!=='0';chuvaCidade=localStorage.getItem('grb-chuva')!=='0'}catch{}
+try{const v=localStorage.getItem('grb-perfil');if(['0','1','2'].includes(v))perfil=+v;automatico=localStorage.getItem('grb-automatico')!=='0'}catch{}
 const tempos=[]
 function medirQuadro(tempo,intervalo){
  if(document.hidden||intervalo>500||!inicioMedicao){
@@ -33,16 +42,28 @@ function medirQuadro(tempo,intervalo){
   tempos.length=0
  }
  inicioMedicao=tempo;quadrosMedidos=0
- if(resolucaoFixa||pausado||emMapa){lentas=rapidas=0;return}
- lentas=fps<40?lentas+1:0
- rapidas=fps>55?rapidas+1:0
+ if(resolucaoFixa||!automatico||pausado||emMapa){lentas=rapidas=mornas=0;return}
+ // Os limites valem para 60. No perfil de 30 quadros, 30 já é o ritmo cheio.
+ const ritmo=fps*60/perfis[perfil].fps
+ lentas=ritmo<40?lentas+1:0
+ rapidas=ritmo>55?rapidas+1:0
+ mornas=ritmo>=40&&ritmo<54?mornas+1:0
  if(lentas>=2){
   // Se subir a resolução foi o que deixou lento, não tenta de novo por um minuto.
   if(tempo-subiuEm<9000)teto=Math.max(.5,escala3D-.1)
-  if(escala3D>.5)escala3D=Math.max(.5,escala3D-(fps<22?.25:.1))
+  if(escala3D>.5)escala3D=Math.max(.5,escala3D-(ritmo<22?.25:.1))
   else if(!leve){leve=true;jogo._economizar(1)}
   lentas=rapidas=0
+ }else if(mornas>=3&&!alivioInutil){
+  // Um pouco abaixo de 60: tira só um pouco da resolução, até 80%.
+  if(escala3D>.81){
+   fpsAntes||=fps
+   if(tempo-subiuEm<9000)teto=Math.max(.8,escala3D-.1)
+   escala3D=Math.max(.8,escala3D-.1)
+  }else if(fpsAntes&&fps<fpsAntes+2){alivioInutil=true;escala3D=teto=1;fpsAntes=0} // O limite é outro, como uma tela de 50 Hz.
+  mornas=0
  }else if(rapidas>=5){
+  fpsAntes=0
   if(tempo-subiuEm>60000)teto=1
   if(escala3D<teto){escala3D=Math.min(teto,escala3D+.1);subiuEm=tempo}
   lentas=rapidas=0
@@ -166,13 +187,15 @@ function efeitosJogador(){
  }
 }
 let sirene,ganhoSirene
-function efeitos(f,tiro,alarme){
+function efeitos(f,tiro,alarme,carro){
  if(!audio)return
+ let forca=1
+ if(f&&carro&&jogo?._somCarro)[f,forca]=new Float32Array(jogo.HEAPU8.buffer,jogo._somCarro(),2)
  const t=audio.currentTime
  if(alarme)sirene.frequency.setTargetAtTime(880+260*Math.sin(t*3.8),t,.025)
  ganhoSirene.gain.setTargetAtTime(alarme ? .05 : 0,t,.015)
  motor.frequency.setTargetAtTime(f||42,t,.06)
- volume.gain.setTargetAtTime(f ? .034 : 0,t,.03)
+ volume.gain.setTargetAtTime(f ? .042*forca : 0,t,.03)
  if(tiro){
   const b=audio.createBuffer(1,4800,48000),d=b.getChannelData(0)
   for(let i=0;i<d.length;i++)d[i]=(Math.random()-.5)*Math.exp(-i/850)
@@ -498,10 +521,16 @@ let telefone=false,cena=false,pausado=false,arma=false,sens=50
 try{sens=Number(localStorage.getItem('santos-sens'))||50}catch{}
 
 let emMapa=false,ultimoBairro='',ultimoVeiculo='',veiculoMostrado='',ultimaRua='',ateBairro=0,ateVeiculo=0,ateRua=0
+// En el mismo orden que frota::fichas en mecanica/tipos_veiculo.h.
+const FROTA=['Uno','Civic','Corolla','Hilux','Kombi','BMW E30','Porsche 911','Palio','Camaro']
 function nomeVeiculoWeb(car,modelo,bike,tipoBike,bus){
  if(car){
+  if(FROTA[modelo-0x465200])return FROTA[modelo-0x465200]
   switch(modelo){
    case 0x313945:return 'Força Tática'
+   case 0x474f4c:return 'Volkswagen Gol'
+   case 0x43454c:return 'Celta'
+   case 0x474d53:return 'Guarda Municipal'
    case 1:return 'Esportivo'
    case 2:return 'Utilitário'
    case 0x1d86ae:return 'Compacto'
@@ -633,7 +662,7 @@ function painel(dados){
  sincronizarFala(mute||pause||fala<0?-1:fala+cenaTipo*falas.length,offset)
  el('estado').textContent=''
  ambienteCidade()
- efeitos(!mute&&!pause&&!map&&hp&&(car||(bike&&tipoBike===2))?(bike?68+Math.abs(speed)*4.2:42+Math.abs(speed)*3.6):0,shot,(ft===2||alarme)&&!mute&&!pause&&!map&&hp)
+ efeitos(!mute&&!pause&&!map&&hp&&(car||(bike&&tipoBike===2))?(bike?68+Math.abs(speed)*4.2:42+Math.abs(speed)*3.6):0,shot,(ft===2||alarme)&&!mute&&!pause&&!map&&hp,car)
  const agora=performance.now()/1000
  if(bairro&&bairro!==ultimoBairro){ultimoBairro=bairro;ateBairro=agora+3.8}
  // Com o celular aberto o nome não aparece, então a troca de rua espera ele fechar.
@@ -837,7 +866,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='50'
+const VERSAO='60'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Se a rede falhar, tenta
 // mais uma vez. A sala criada aqui reaproveita os mesmos bytes.
@@ -909,6 +938,9 @@ async function preparar(){
  const m=await criarMotor()
  leve=semPlacaDeVideo()
  if(!m._iniciar(leve?1:0))throw Error('Este aparelho precisa de WebGL 2 com aceleração gráfica.')
+ m._suavizar(leve?0:bordas);m._perfilGrafico(perfil,toque.matches?256:512);m._efeitosCidade(vidaCidade,chuvaCidade)
+ if(new URLSearchParams(location.search).has('chuva'))m.cwrap('comandoDev','string',['string'])('chuva 1') // só para testar
+ painelDesempenho.ligar(m,()=>({resolucao:canvas.width+'×'+canvas.height+' ('+Math.round(100*escala3D*perfis[perfil].escala)+'%)',perfil:perfis[perfil].nome+(automatico?' + automático':'')}))
  await ajustarMapa(m)
  jogo=m;m._ajustar(sens);inicioRelogio=m._minutoInicial()
  pacote=m.cwrap('receber','number',['string'])
@@ -959,7 +991,7 @@ function comandosGraduais(dt){
   if(modoAtual==='carro'||modoAtual==='bike'){
    const pedal=c.buttons[7].value-c.buttons[6].value
    if(Math.abs(pedal)>.06)gas=pedal
-   if(ex)x=ex*Math.abs(ex)*.45+ex*.55
+   if(ex)x=modoAtual==='carro'?ex:ex*Math.abs(ex)*.45+ex*.55 // en el coche la curva está en carro.cpp
   }else if(ex||ey){x=ex;gas=-ey}
   const l=Math.hypot(vx,vy)
   if(l&&!pausado&&!emMapa&&!telefone)jogo._girarVista(vx*l*2.7*dt,vy*l*1.7*dt)
@@ -997,20 +1029,26 @@ function recuperar(erro){
 }
 function passo(tempo){
  if(!rodando)return
+ // No perfil de 30 quadros, deixa passar as vezes que sobram sem repetir a cena.
+ const alvo=perfis[perfil].fps
+ if(alvo<60&&tempo-anterior<900/alvo){animacao=requestAnimationFrame(passo);return}
  try{avancarQuadro(tempo)}catch(e){recuperar(e)}
 }
 function avancarQuadro(tempo){
  medirQuadro(tempo,tempo-anterior)
- const dt=Math.min(.1,(tempo-anterior)/1000);anterior=tempo
+ // Depois de um engasgo, no máximo 60 ms de jogo por quadro: recuperar mais pesaria no quadro seguinte.
+ const intervalo=Math.max(0,tempo-anterior),dt=Math.min(ws||rede?.1:.06,intervalo/1000);anterior=tempo
  const w=canvas.clientWidth||960
  const base=Math.min(1600,w*Math.min(devicePixelRatio,1.5))
- const alvo=Math.max(640,Math.round(base*escala3D/16)*16)
+ const alvo=Math.max(640,Math.round(base*escala3D*(resolucaoFixa?1:perfis[perfil].escala)/16)*16)
  const altura=toque.matches?Math.round(alvo*(canvas.clientHeight||540)/w):alvo*9/16
  const escala=Math.min(1,1600/altura)
  const larguraFinal=Math.round(alvo*escala),alturaFinal=Math.round(altura*escala)
  if(canvas.width!==larguraFinal||canvas.height!==alturaFinal){canvas.width=larguraFinal;canvas.height=alturaFinal}
  comandosGraduais(dt)
+ painelDesempenho.antes(intervalo)
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
+ painelDesempenho.depois()
  painel(dados);efeitosJogador();salvarPartida()
  const saida=jogo.UTF8ToString(jogo._enviar())
  if(saida&&rede)rede.enviar(saida)
@@ -1135,6 +1173,11 @@ function teclado(e){
    jogo._ajustar(sens);aviso('Mouse '+sens+'%')
    try{localStorage.setItem('santos-sens',sens)}catch{}
   }
+  return
+ }
+ if(e.key==='F3'||e.key==='F4'){
+  e.preventDefault()
+  if(e.type==='keydown'&&!e.repeat){if(e.key==='F3')painelDesempenho.alternar();else aviso(painelDesempenho.gravar())}
   return
  }
  const k=e.code==='Space'?'Space':e.key.length===1?e.key.toLowerCase():e.key
@@ -1270,7 +1313,7 @@ function soltarToques(){
  if(arrastos.size)jogo._orbitar(0)
  arrastos.clear()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){salvarPartida(true);soltarToques()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){salvarPartida(true);soltarToques()}else{anterior=performance.now();inicioMedicao=0}}) // O tempo escondido não entra no jogo nem na medição.
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{
   e.preventDefault()
@@ -1361,6 +1404,28 @@ el('mira').oninput=()=>{
 }
 el('padrao').onclick=()=>{el('mira').value=50;el('mira').oninput()}
 mostrarSensibilidade()
+el('bordas').value=bordas
+el('bordas').onchange=()=>{
+ bordas=Number(el('bordas').value)
+ if(!leve)jogo?._suavizar(bordas)
+ try{localStorage.setItem('grb-bordas',bordas)}catch{}
+}
+el('perfil').value=perfil;el('automatico').checked=automatico
+el('perfil').onchange=()=>{
+ perfil=Number(el('perfil').value);escala3D=teto=1;fpsAntes=0;alivioInutil=false
+ jogo?._perfilGrafico(perfil,toque.matches?256:512)
+ try{localStorage.setItem('grb-perfil',perfil)}catch{}
+}
+el('vidaCidade').checked=vidaCidade;el('chuvaCidade').checked=chuvaCidade
+el('vidaCidade').onchange=el('chuvaCidade').onchange=()=>{
+ vidaCidade=el('vidaCidade').checked;chuvaCidade=el('chuvaCidade').checked
+ jogo?._efeitosCidade(vidaCidade,chuvaCidade)
+ try{localStorage.setItem('grb-vida',vidaCidade?1:0);localStorage.setItem('grb-chuva',chuvaCidade?1:0)}catch{}
+}
+el('automatico').onchange=()=>{
+ automatico=el('automatico').checked;escala3D=teto=1;fpsAntes=0;alivioInutil=false
+ try{localStorage.setItem('grb-automatico',automatico?1:0)}catch{}
+}
 window.addEventListener('keydown',e=>{
  if(rodando||carregando||el('detalhe').open||e.altKey||e.metaKey||e.ctrlKey)return
  if(!el('inicio').hidden){
