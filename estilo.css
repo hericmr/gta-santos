@@ -98,6 +98,7 @@ select{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid
  #mobile-actions button{position:absolute;--dx:0;--dy:0;left:calc(var(--dx)*var(--raio) - var(--s,var(--b))/2);bottom:calc(var(--dy)*var(--raio) - var(--s,var(--b))/2)}
  #mobile-actions #mobile-action{--dx:.743;--dy:.669}
  .semAtaque #mobile-actions #mobile-action{--dx:0;--dy:0;--s:calc(var(--b)*1.56);border-color:#ffc416}
+ #mobile-actions #buzinar{--dx:.743;--dy:.669}
  #mobile-actions #mobile-enter{--dy:1}
  #mobile-actions :is(#equipar,#mobile-run){--dx:-.743;--dy:.669}
  #mobile-actions :is(#chute,#recarregar){--dx:-.995;--dy:-.105}

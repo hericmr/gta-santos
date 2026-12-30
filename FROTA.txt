@@ -1,10 +1,10 @@
-# Flota importada: créditos y licencias
+# Frota importada: créditos e licenças
 
-Los modelos se convirtieron, redujeron (malla de cerca y de lejos, texturas a 512 px) y retocaron para el juego.
-La página de cada autor en Sketchfab declara **CC Attribution 4.0**
-(https://creativecommons.org/licenses/by/4.0/), consultada el 28/12/2026 en su API pública.
+Os modelos foram convertidos, reduzidos (malha de perto e de longe, texturas de 512 px) e retocados para o jogo.
+A página de cada autor no Sketchfab declara **CC Attribution 4.0**
+(https://creativecommons.org/licenses/by/4.0/), consultada em 28/12/2026 na API pública.
 
-| Coche | Autor | Origen |
+| Carro | Autor | Origem |
 |---|---|---|
 | Uno | Sollari | https://sketchfab.com/3d-models/lowpoly-fiat-uno-da-firma-03b9e77233dd480086174998e2fbb04c |
 | Civic | ImperialBlue3D | https://sketchfab.com/3d-models/2001-honda-civic-ex-sedan-c85044cb3e294bd5a1043a20afd3e263 |
@@ -16,4 +16,4 @@ La página de cada autor en Sketchfab declara **CC Attribution 4.0**
 | Palio | Fall0X | https://sketchfab.com/3d-models/fiat-palio-1997-8a3e71d4b4234110b59b09ef663e9448 |
 | Camaro | MWHD | https://sketchfab.com/3d-models/low-poly-camaro-ss-2016-c6a498a3b4684003ab1418de8413f248 |
 
-La licencia del modelo no cubre las marcas de los fabricantes. Los créditos también salen en el menú Créditos del juego.
+A licença do modelo não cobre as marcas dos fabricantes. Os créditos também estão no menu Créditos do jogo.

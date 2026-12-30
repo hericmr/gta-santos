@@ -186,6 +186,35 @@ function efeitosJogador(){
   s.buffer=sonsEfeito.amostras[k];g.gain.value=v[k]*nivel;s.connect(g).connect(audio.destination);s.start()
  }
 }
+// Buzinas da rua, a de quem dirige e a campainha (mecanica/buzina.h).
+let sonsBuzina,naViatura=false
+function buzinas(){
+ if(!jogo?._buzinas)return
+ const v=Array.from(new Float32Array(jogo.HEAPU8.buffer,jogo._buzinas(),16))
+ if(!audio)return
+ if(sonsBuzina?.audio!==audio){
+  const [carro,sino]=[[3,8000],[4,9600]].map(([k,n])=>{
+   const q=jogo._amostrasEfeito(k),b=audio.createBuffer(1,n,16000)
+   b.getChannelData(0).set(new Float32Array(jogo.HEAPU8.buffer,q,n));return b
+  })
+  const fonte=audio.createBufferSource(),ganho=audio.createGain()
+  ganho.gain.value=0;fonte.buffer=carro;fonte.loop=true;fonte.connect(ganho).connect(audio.destination);fonte.start()
+  sonsBuzina={audio,carro,sino,fonte,ganho}
+ }
+ const t=audio.currentTime,b=sonsBuzina
+ if(v[0])b.fonte.playbackRate.value=v[1]
+ b.ganho.gain.setTargetAtTime(v[0],t,.008)
+ if(v[2]){
+  const s=audio.createBufferSource(),g=audio.createGain();s.buffer=b.sino;g.gain.value=v[2];s.connect(g).connect(audio.destination);s.start()
+ }
+ for(let k=0;k<v[3];k++){
+  const [volume,tom,duracao]=v.slice(4+k*3,7+k*3),inicio=t+(duracao<0?.34:0),fim=inicio+Math.abs(duracao)
+  const s=audio.createBufferSource(),g=audio.createGain()
+  s.buffer=b.carro;s.loop=true;s.playbackRate.value=tom
+  g.gain.setValueAtTime(0,inicio);g.gain.linearRampToValueAtTime(volume,inicio+.012);g.gain.setValueAtTime(volume,fim);g.gain.linearRampToValueAtTime(0,fim+.03)
+  s.connect(g).connect(audio.destination);s.start(inicio);s.stop(fim+.05)
+ }
+}
 let sirene,ganhoSirene
 function efeitos(f,tiro,alarme,carro){
  if(!audio)return
@@ -381,7 +410,7 @@ function ponto(x,y,r,cor){
  ctx.fillStyle=cor;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()
 }
 const falas=[
- ['E aí, Margull! Pega esse MacLixo e leva lá','pra aquele playsson safado.'],
+ ['E aí, Nathan! Pega esse MacLixo e leva lá','pra aquele playsson safado.'],
  ['E o que ele pediu?'],
  ['Ele pediu um BigMac e umas batatinha.','E eu dei até uma cuspida de presente!'],
  ['Pô, mas o cara pediu sem molho!'],
@@ -400,7 +429,7 @@ async function carregarFalas(inicio){
  const contexto=audio
  for(let i=inicio;i<inicio+5&&contexto===audio;i++){
   try{
-   const resposta=await fetch('dados/mac-'+i+'.wav?v=12')
+   const resposta=await fetch('dados/mac-'+i+'.wav?v=13')
    const buffer=await contexto.decodeAudioData(await resposta.arrayBuffer())
    if(audio===contexto)vozesMac[i]=buffer
   }catch{console.warn('Fala indisponível',i)}
@@ -420,7 +449,7 @@ function legenda(fala,tipo,i){
  const texto=tipo===1?convite:falas
  const margull=tipo===1?fala%2===0:fala%2===1
  caixa(219,538,842,148)
- rotulo(margull?'MARGULL':'ATENDENTE  •  MACLIXO',249,574,17,margull?verde:'#ffce52')
+ rotulo(margull?'NATHAN':'ATENDENTE  •  MACLIXO',249,574,17,margull?verde:'#ffce52')
  rotulo('Espaço ou toque para pular',1030,574,15,'white','right')
  texto[i].forEach((txt,j)=>rotulo(txt,640,texto[i].length===1?634:617+j*35,24,'white','center'))
 }
@@ -525,6 +554,7 @@ let emMapa=false,ultimoBairro='',ultimoVeiculo='',veiculoMostrado='',ultimaRua='
 const FROTA=['Uno','Civic','Corolla','Hilux','Kombi','BMW E30','Porsche 911','Palio','Camaro']
 function nomeVeiculoWeb(car,modelo,bike,tipoBike,bus){
  if(car){
+  if(modelo>=0x434d00&&modelo<0x434d04)return 'Caminhão leve'
   if(FROTA[modelo-0x465200])return FROTA[modelo-0x465200]
   switch(modelo){
    case 0x313945:return 'Força Tática'
@@ -618,7 +648,8 @@ function painel(dados){
  const [nivel,vista,busca,restante,detida,alarme]=v.slice(57,63).map(Number)
  const ft=Number(v[56]),botaoFT=el('viatura')
  botaoFT.hidden=ft<0||!!(online||passageiro||cena)
- botaoFT.dataset.key='4'
+ botaoFT.dataset.key='4';naViatura=ft>=0
+ el('buzinar').hidden=!veiculo
  if(ft>=0){
   const rotuloFT=['Giroflex','Sirene','Desligar'][ft]
   rotularBotao(botaoFT,rotuloFT)
@@ -675,7 +706,7 @@ function painel(dados){
  ctx.clearRect(0,0,1280,720)
  if(entregando&&!pause){
   retangulo(432,612,416,56,8,'rgba(6,10,16,.88)')
-  textoVice('Valeu, Margull!',640,648,22,'#ffe484','center');return
+  textoVice('Valeu, Nathan!',640,648,22,'#ffe484','center');return
  }
  if(cena&&!pause){legenda(fala,cenaTipo,Number(v[53]));return}
  if(hide&&!pause&&!map&&!telefone&&hp)return
@@ -866,7 +897,7 @@ function painel(dados){
 }
 let jogo,pacote,animacao,anterior=0,rodando=false,aparencia=0
 let posicaoJogador={x:0,y:0}
-const VERSAO='60'
+const VERSAO='61'
 let inicioRelogio=0,dadosCidade=null
 // Baixa os dados comprimidos e abre no próprio navegador. Se a rede falhar, tenta
 // mais uma vez. A sala criada aqui reaproveita os mesmos bytes.
@@ -971,7 +1002,7 @@ function teclaDoBotao(i){
  case 4:return parado||veiculo?'':'7'
  case 5:return parado?'':veiculo?'Space':arma?'':'6'
  case 7:return parado||veiculo?'':arma?'Atirar':'5'
- case 10:return modoAtual==='carro'?'4':'z'
+ case 10:return modoAtual==='carro'?(naViatura?'4':'g'):modoAtual==='bike'?'g':'z'
  case 11:return 'f'
  }
  return ''
@@ -1049,7 +1080,7 @@ function avancarQuadro(tempo){
  painelDesempenho.antes(intervalo)
  const dados=jogo.UTF8ToString(jogo._quadro(dt,canvas.width,canvas.height))
  painelDesempenho.depois()
- painel(dados);efeitosJogador();salvarPartida()
+ painel(dados);efeitosJogador();buzinas();salvarPartida()
  const saida=jogo.UTF8ToString(jogo._enviar())
  if(saida&&rede)rede.enviar(saida)
  else if(saida&&ws?.bufferedAmount<16384)enviar(saida)
